@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalėdinis Protmūšis (IV kl. B kursas)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            background: #0b2239;
+        }
+        .font-display { font-family: 'Fredoka', cursive, sans-serif; }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            display: block;
+        }
+
+        .title-banner {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+            border-top: 4px solid #f59e0b;
+            border-bottom: 4px solid #f59e0b;
+        }
+
+        .left-ice-panel {
+            background: linear-gradient(180deg, #e0f2fe 0%, #dbeafe 55%, #e2e8f0 100%);
+            box-shadow: 6px 0 30px rgba(0, 0, 0, 0.28);
+        }
+
+        .timer-badge {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 45%, #b45309 100%);
+            border: 3px solid #fef3c7;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.75);
+        }
+
+        .timer-badge.warning {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            animation: pulseFast 0.8s infinite;
+        }
+
+        @keyframes pulseFast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .btn-festive {
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+            border: 3px solid #fde047;
+            box-shadow: 0 6px 0 #7f1d1d, 0 12px 24px rgba(0,0,0,0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-festive:hover { transform: translateY(-2px); }
+        .btn-festive:active { transform: translateY(3px); box-shadow: 0 2px 0 #7f1d1d; }
+
+        .btn-green {
+            background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+            border: 3px solid #fde047;
+            box-shadow: 0 6px 0 #064e3b, 0 12px 24px rgba(0,0,0,0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-green:hover { transform: translateY(-2px); }
+        .btn-green:active { transform: translateY(3px); box-shadow: 0 2px 0 #064e3b; }
+
+        .nav-pill {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.15s ease;
+        }
+        .nav-pill:hover { background: rgba(15, 23, 42, 0.92); transform: translateY(-1px); }
+
+        .q-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .q-dot.active { background: #f59e0b; color: #0f172a; transform: scale(1.18); box-shadow: 0 0 10px #fbbf24; }
+        .q-dot.visited { background: #10b981; color: white; }
+        .q-dot.unvisited { background: rgba(255,255,255,0.85); color: #1e293b; }
+
+        .review-card {
+            background: linear-gradient(180deg, rgba(255, 252, 242, 0.95) 0%, rgba(254, 243, 199, 0.92) 100%);
+            backdrop-filter: blur(12px);
+            border: 4px solid #d97706;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 4px;
+            line-height: 1.05;
+        }
+        .math-frac > span:first-child {
+            border-bottom: 3px solid currentColor;
+            padding: 0 5px 2px 5px;
+        }
+        .math-frac > span:last-child {
+            padding: 2px 5px 0 5px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative">
+
+    <!-- Pilno ekrano pasakų iliustracijų drobė -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Viršutinė valdymo juosta -->
+    <header id="top-bar" class="hidden fixed top-3 right-3 z-30 flex items-center gap-2">
+        <div id="live-status-pill" class="hidden nav-pill text-amber-300 px-3.5 py-1.5 rounded-full text-sm font-extrabold shadow-lg flex items-center gap-2">
+            <span>📱 Atsakė:</span>
+            <span id="answered-count-text" class="text-white">0 / 0</span>
+        </div>
+        <div id="dots-bar" class="hidden lg:flex items-center gap-1.5 bg-slate-900/65 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/25 shadow-lg"></div>
+        <button id="fullscreen-btn" class="nav-pill text-white px-3.5 py-1.5 rounded-full text-sm font-bold shadow-lg cursor-pointer" title="Visas ekranas">
+            ⛶
+        </button>
+    </header>
+
+    <!-- 1. TITULINIS EKRANAS „PROTMŪŠIS“ -->
+    <main id="start-screen" class="relative z-10 w-full h-full flex flex-col justify-between items-center">
+        <div class="h-10"></div>
+
+        <div class="title-banner w-full py-6 sm:py-8 px-4 text-center">
+            <div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.25em] text-red-700 mb-1">
+                🎄 IV gimnazijos klasė • B kursas 🎄
+            </div>
+            <h1 class="font-display text-5xl sm:text-7xl md:text-8xl font-bold text-slate-900 tracking-wider">
+                PROTMŪŠIS
+            </h1>
+        </div>
+
+        <div class="mb-8 sm:mb-10 flex flex-wrap justify-center items-center gap-4 px-4">
+            <button id="host-qr-btn" class="btn-green text-white font-display text-xl sm:text-2xl font-bold px-7 py-4 rounded-full cursor-pointer shadow-2xl">
+                📱 Žaisti su telefonais (QR kodas)
+            </button>
+            <button id="start-btn" class="btn-festive text-white font-display text-xl sm:text-2xl font-bold px-7 py-4 rounded-full cursor-pointer shadow-2xl">
+                🖥️ Rodyti tik skaidres
+            </button>
+        </div>
+    </main>
+
+    <!-- 1B. MOKYTOJOS LAUKIAMASIS SU QR KODU -->
+    <section id="lobby-screen" class="hidden relative z-10 w-full h-full flex flex-col items-center justify-center p-4 sm:p-6">
+        <div class="review-card w-full max-w-5xl rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+            <div class="flex flex-col items-center bg-white p-5 rounded-3xl border-4 border-emerald-700 shadow-xl shrink-0">
+                <span class="text-xs font-black uppercase tracking-widest text-emerald-800 mb-2">Nuskenuokite telefonu</span>
+                <div id="qrcode-container" class="p-2 bg-white rounded-xl"></div>
+                <div class="mt-3 text-center">
+                    <span class="text-xs font-bold text-slate-500 block">Arba įveskite kambario kodą:</span>
+                    <span id="lobby-room-code" class="font-display text-3xl sm:text-4xl font-black text-red-700 tracking-widest">----</span>
+                </div>
+            </div>
+
+            <div class="flex-1 w-full flex flex-col justify-between h-full">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h2 class="font-display text-2xl sm:text-4xl font-bold text-slate-900">
+                            Prisijungę mokiniai
+                        </h2>
+                        <span id="players-count-badge" class="px-4 py-1.5 rounded-full bg-emerald-800 text-white font-black text-lg">
+                            0
+                        </span>
+                    </div>
+                    <p class="text-slate-700 font-bold text-sm sm:text-base mb-4">
+                        Mokiniai įveda savo vardą, o ekrane mato tik šventinį slapyvardį. Kiekviename klausime jie įrašys savo suskaičiuotą atsakymą.
+                    </p>
+                    <div id="players-list" class="min-h-[130px] max-h-[210px] overflow-y-auto p-3 rounded-2xl bg-white/75 border-2 border-amber-500/40 flex flex-wrap gap-2 content-start">
+                        <span class="text-slate-500 italic text-sm">Laukiama pirmųjų mokinių...</span>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <button id="lobby-back-btn" class="px-5 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold cursor-pointer">
+                        ⬅️ Atgal
+                    </button>
+                    <button id="lobby-start-game-btn" class="btn-festive text-white font-display text-xl sm:text-2xl font-bold px-8 py-3.5 rounded-full cursor-pointer">
+                        🚀 Pradėti 1-ą klausimą!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 1C. MOKINIO EKRANAS TELEFONE -->
+    <section id="student-screen" class="hidden relative z-20 w-full h-full flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <div class="review-card w-full max-w-md rounded-3xl p-6 text-center shadow-2xl">
+            <div class="text-xs font-black uppercase tracking-widest text-red-700 mb-1">🎄 Kalėdinis Protmūšis (IV kl. B)</div>
+
+            <!-- Prisijungimo forma -->
+            <div id="student-join-box">
+                <h2 class="font-display text-3xl font-bold text-slate-900 mb-4">Prisijungimas</h2>
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-800 mb-1">Kambario kodas:</label>
+                        <input id="student-room-input" type="text" maxlength="6" placeholder="Pvz. AB12" class="w-full px-4 py-3 rounded-2xl border-2 border-amber-600 bg-white text-xl font-black uppercase text-center tracking-widest text-slate-900 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-800 mb-1">Tavo vardas (matys tik mokytoja):</label>
+                        <input id="student-name-input" type="text" maxlength="20" placeholder="Įrašyk savo vardą..." class="w-full px-4 py-3 rounded-2xl border-2 border-amber-600 bg-white text-lg font-bold text-slate-900 focus:outline-none">
+                    </div>
+                </div>
+                <p id="student-join-error" class="hidden text-red-700 font-bold text-sm mt-2"></p>
+                <button id="student-join-btn" class="mt-5 w-full btn-green text-white font-display text-xl font-bold py-3.5 rounded-2xl cursor-pointer">
+                    Prisijungti prie žaidimo!
+                </button>
+            </div>
+
+            <!-- Mokinio laukimas prieš startą -->
+            <div id="student-wait-box" class="hidden py-6">
+                <div class="text-6xl mb-3 animate-bounce">⛄</div>
+                <h3 id="student-welcome-name" class="font-display text-2xl font-extrabold text-emerald-900 mb-2">
+                    Puiku!
+                </h3>
+                <div id="student-alias-badge" class="inline-block px-4 py-1.5 rounded-xl bg-amber-200 border border-amber-500 text-slate-900 font-black text-base mb-3">
+                    Tavo slapyvardis: ...
+                </div>
+                <p class="text-slate-800 font-bold text-base">
+                    Tu jau žaidime! Projektoriaus ekrane matysi tik savo slapyvardį.
+                </p>
+            </div>
+
+            <!-- Mokinio atsakymo įvedimas žaidimo metu -->
+            <div id="student-question-box" class="hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <span id="st-q-badge" class="px-3.5 py-1 rounded-full bg-red-700 text-white font-black text-sm">1 klausimas</span>
+                    <span id="st-player-tag" class="text-sm font-extrabold text-slate-700"></span>
+                </div>
+                <p id="st-q-prompt" class="text-slate-900 font-extrabold text-lg mb-4 leading-snug">
+                    Žiūrėk į ekraną ir įrašyk atsakymą:
+                </p>
+                <input id="student-answer-input" type="text" placeholder="Tavo atsakymas..." class="w-full px-4 py-3.5 rounded-2xl border-3 border-emerald-700 bg-white text-2xl font-black text-center text-slate-900 focus:outline-none mb-3">
+                <button id="student-submit-ans-btn" class="w-full btn-festive text-white font-display text-xl font-bold py-3.5 rounded-2xl cursor-pointer">
+                    💾 Išsaugoti atsakymą
+                </button>
+                <div id="student-saved-msg" class="hidden mt-3 px-3 py-2 rounded-xl bg-emerald-100 border border-emerald-600 text-emerald-900 font-extrabold text-sm">
+                    ✅ Atsakymas išsaugotas! (Gali pakeisti, kol mokytoja neperjungė skaidrės)
+                </div>
+            </div>
+
+            <!-- Mokinio galutinis rezultatas -->
+            <div id="student-finish-box" class="hidden py-4">
+                <div class="text-5xl mb-2">🏆</div>
+                <h3 class="font-display text-2xl font-bold text-slate-900 mb-1">Protmūšis baigtas!</h3>
+                <p id="st-final-score" class="text-3xl font-black text-emerald-800 my-3">0 / 10 taškų</p>
+                <div id="st-answers-breakdown" class="text-left max-h-60 overflow-y-auto space-y-1.5 mt-3 text-sm"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. UŽDUOČIŲ SKAIDRĖS (50% TEKSTAS KAIRĖJE / 50% ILIUSTRACIJA DEŠINĖJE) -->
+    <section id="quiz-screen" class="hidden relative z-10 w-full h-full flex flex-col md:flex-row">
+        <!-- Kairė pusė: šviesus ledinis fonas ir labai didelis ryškus juodas tekstas -->
+        <div class="left-ice-panel w-full md:w-1/2 h-[58%] md:h-full flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+            <div class="flex items-center justify-between gap-2">
+                <span id="q-number-label" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+                    1 klausimas
+                </span>
+                <button id="hint-toggle-btn" class="px-3.5 py-1.5 rounded-xl bg-amber-300/90 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm border border-amber-500 shadow cursor-pointer">
+                    💡 Užuomina
+                </button>
+            </div>
+
+            <!-- Pagrindinis sąlygos tekstas -->
+            <div class="my-auto py-2 overflow-y-auto">
+                <div id="q-text" class="text-slate-950 font-bold text-xl sm:text-2xl md:text-[26px] lg:text-[31px] xl:text-[34px] leading-[1.3] text-center px-1">
+                </div>
+
+                <!-- Užuominos juosta -->
+                <div id="hint-box" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-100 border-2 border-amber-500 text-slate-900 text-base sm:text-lg font-bold text-center shadow-sm">
+                </div>
+            </div>
+
+            <!-- Navigacijos mygtukai apačioje kairėje -->
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button id="prev-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm sm:text-base shadow cursor-pointer disabled:opacity-35">
+                    ⬅️ Atgal
+                </button>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-600 uppercase tracking-wider hidden sm:inline">
+                    Atsakymus tikrinsime pabaigoje
+                </span>
+                <button id="next-btn" class="px-5 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-extrabold text-sm sm:text-base shadow-md cursor-pointer">
+                    Kitas klausimas ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- Dešinė pusė: ryški kalėdinė iliustracija ir 2:00 laikmatis apatiniame kampe -->
+        <div class="relative w-full md:w-1/2 h-[42%] md:h-full">
+            <button id="timer-btn" title="Spustelėkite, kad paleistumėte arba sustabdytumėte laikmatį"
+                    class="timer-badge absolute bottom-3 right-3 sm:bottom-5 sm:right-5 px-5 py-2 sm:px-7 sm:py-3 rounded-2xl text-white font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-wider cursor-pointer z-20">
+                2:00
+            </button>
+            <button id="timer-reset-btn" title="Atstatyti į 2:00"
+                    class="absolute bottom-3 right-36 sm:bottom-5 sm:right-48 px-3 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold border border-white/30 cursor-pointer z-20">
+                ↺ 2:00
+            </button>
+        </div>
+    </section>
+
+    <!-- 3. PASITIKRINIMO IR REZULTATŲ EKRANAS PABAIGOJE -->
+    <section id="review-screen" class="hidden relative z-10 w-full h-full flex items-center justify-center p-3 sm:p-6">
+        <div class="review-card w-full max-w-6xl rounded-3xl p-5 sm:p-8 flex flex-col max-h-[92vh]">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-amber-600/30">
+                <div>
+                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-red-700">🎄 Protmūšis baigtas!</span>
+                    <h2 class="font-display text-2xl sm:text-4xl font-bold text-slate-900">Rezultatai ir atsakymai</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="tab-leaderboard-btn" class="hidden px-4 py-2 rounded-xl bg-amber-600 text-white font-extrabold text-sm sm:text-base shadow cursor-pointer">
+                        🏆 Lyderių lentelė
+                    </button>
+                    <button id="tab-single-btn" class="px-4 py-2 rounded-xl bg-red-700 text-white font-extrabold text-sm sm:text-base shadow cursor-pointer">
+                        🔍 Po vieną (su sprendimu)
+                    </button>
+                    <button id="tab-all-btn" class="px-4 py-2 rounded-xl bg-emerald-800 text-white font-extrabold text-sm sm:text-base shadow cursor-pointer">
+                        📋 Visi 10 atsakymų
+                    </button>
+                </div>
+            </div>
+
+            <!-- REŽIMAS L: LYDERIŲ LENTELĖ -->
+            <div id="leaderboard-review-box" class="hidden flex-1 overflow-y-auto pr-1">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-white/70 p-3 rounded-2xl border border-amber-600/30">
+                    <span class="text-xs sm:text-sm font-bold text-slate-700">
+                        🔒 Ekrane rodomi tik slapyvardžiai (kad mokiniai nematytų vienas kito klaidų).
+                    </span>
+                    <button id="toggle-reveal-names-btn" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-extrabold text-xs sm:text-sm shadow cursor-pointer">
+                        👁️ Rodyti tikrus vardus ir atsakymus
+                    </button>
+                </div>
+                <div id="leaderboard-list" class="space-y-3">
+                </div>
+            </div>
+
+            <!-- REŽIMAS A: PO VIENĄ -->
+            <div id="single-review-box" class="flex-1 flex flex-col justify-between py-4 overflow-y-auto">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="rev-badge" class="px-4 py-1 rounded-full bg-red-700 text-white font-extrabold text-base">
+                            1 klausimas iš 10
+                        </span>
+                    </div>
+                    <div id="rev-question" class="text-slate-900 font-bold text-lg sm:text-2xl mb-4 bg-white/75 p-4 rounded-2xl border border-amber-500/40">
+                    </div>
+                    <div class="p-5 rounded-2xl bg-emerald-900 text-white shadow-lg border-2 border-amber-400">
+                        <div class="text-xs uppercase tracking-widest text-amber-300 font-extrabold mb-1">✅ Teisingas atsakymas ir sprendimas</div>
+                        <div id="rev-answer" class="font-display text-2xl sm:text-4xl font-bold text-amber-300 mb-2"></div>
+                        <div id="rev-explanation" class="text-base sm:text-xl text-emerald-50 leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-4 mt-4 border-t border-amber-600/20">
+                    <button id="rev-prev-btn" class="px-5 py-2.5 rounded-xl bg-slate-800 text-white font-bold cursor-pointer">
+                        ⬅️ Ankstesnis
+                    </button>
+                    <button id="rev-next-btn" class="px-5 py-2.5 rounded-xl bg-red-700 text-white font-bold cursor-pointer">
+                        Kitas atsakymas ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- REŽIMAS B: VISI 10 ATSAKYMŲ -->
+            <div id="all-review-box" class="hidden flex-1 overflow-y-auto py-4">
+                <div id="all-answers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t-2 border-amber-600/30 flex justify-between items-center">
+                <button id="back-to-slides-btn" class="px-4 py-2 rounded-xl bg-slate-700 text-white font-bold text-sm cursor-pointer">
+                    ⬅️ Grįžti į užduočių skaidres
+                </button>
+                <button id="restart-btn" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm cursor-pointer">
+                    🔄 Pradėti iš naujo
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+    const SLIDES = [
+        {
+            id: 1,
+            scene: 'snowmen',
+            text: `4 nykštukai gali nulipdyti 2 senius besmegenius per 5 val. Kiek valandų reikės, kad 8 nykštukai nulipdytų 8 senius besmegenius?`,
+            hint: `Pirmiausia suskaičiuokite, per kiek valandų 8 nykštukai nulipdo 2 senius besmegenius.`,
+            answer: `10 valandų`,
+            accepted: ['10', '10 val', '10 val.', '10 valandu', '10 valandų'],
+            explanation: `Jei nykštukų dvigubai daugiau (8 vietoj 4), tai 2 senius besmegenius jie nulipdys per 2,5 val. Norint nulipdyti 8 senius (4 kartus daugiau), reikės 2,5 × 4 = 10 valandų.`
+        },
+        {
+            id: 2,
+            scene: 'rebus',
+            text: `Kalėdinis rebusas:<br>
+                   <span class="inline-block mt-2 text-2xl sm:text-3xl lg:text-4xl font-black text-red-800 leading-snug">
+                   🎅 + 🎅 + 🎅 = 30<br>
+                   🎅 + 🎄 + 🎄 = 22<br>
+                   🎄 + 🎁 + 🎁 = 12<br>
+                   🎅 + 🎄 × 🎁 = ?
+                   </span>`,
+            hint: `Nepamirškite veiksmų tvarkos paskutinėje eilutėje: pirmiausia daugyba!`,
+            answer: `28`,
+            accepted: ['28'],
+            explanation: `🎅 = 10, 🎄 = 6, 🎁 = 3. Paskutinė eilutė: 10 + 6 × 3 = 10 + 18 = 28.`
+        },
+        {
+            id: 3,
+            scene: 'train',
+            text: `Kalėdiniame traukinyje telpa 24 suaugę arba 30 vaikų. 25 vaikai jau įlipo į traukinuką. Kiek daugiausiai suaugusių dar tilptų į traukinuką?`,
+            hint: `Liko laisvos 5 vaikų vietos, o tai yra 1/6 viso traukinuko talpos.`,
+            answer: `4 suaugę`,
+            accepted: ['4', '4 suauge', '4 suaugę', '4 suaugusieji', '4 suaugusių'],
+            explanation: `Liko laisvos 30 − 25 = 5 vaikų vietos (5/30 = 1/6 traukinuko). 1/6 nuo 24 suaugusių vietų yra 24 : 6 = 4.`
+        },
+        {
+            id: 4,
+            scene: 'cocoa',
+            text: `Kalėdų mugėje puodelis karšto šokolado kainuoja 4 €. Per šventinę akciją jam taikoma 25 % nuolaida. Kiek eurų kainuoja 3 tokie puodeliai su nuolaida?`,
+            hint: `25 % yra ketvirtadalis kainos (4 € : 4 = 1 € nuolaida vienam puodeliui).`,
+            answer: `9 €`,
+            accepted: ['9', '9 €', '9€', '9 eur', '9 eurai', '9 eurus'],
+            explanation: `Vienas puodelis su 25 % nuolaida kainuoja 4 − 1 = 3 €. Už 3 puodelius sumokėsime 3 × 3 = 9 €.`
+        },
+        {
+            id: 5,
+            scene: 'candles',
+            text: `Kalėdų Senelis dovanų maiše turi 24 meduolius. Pusė jų – žvaigždutės, trečdalis – eglutės, o likusieji – žmogeliukai. Kiek maiše yra meduolių žmogeliukų?`,
+            hint: `Pusė nuo 24 yra 12, o trečdalis nuo 24 yra 8.`,
+            answer: `4 žmogeliukai`,
+            accepted: ['4', '4 zmogeliukai', '4 žmogeliukai', '4 meduoliai'],
+            explanation: `Žvaigždučių: 24 : 2 = 12. Eglučių: 24 : 3 = 8. Žmogeliukų: 24 − 12 − 8 = 4.`
+        },
+        {
+            id: 6,
+            scene: 'fireworks',
+            text: `Fejerverko aukštis metrais skaičiuojamas pagal formulę <span class="text-red-800 font-black">h(t) = −5t² + 20t + 3</span>, kur t – laikas sekundėmis. Kokiame aukštyje bus fejerverkas po 2 sekundžių?`,
+            hint: `Tiesiog į formulę vietoj raidės t įstatykite skaičių 2.`,
+            answer: `23 metrai`,
+            accepted: ['23', '23 m', '23m', '23 metrai', '23 metrų'],
+            explanation: `h(2) = −5 · 2² + 20 · 2 + 3 = −20 + 40 + 3 = 23 metrai.`
+        },
+        {
+            id: 7,
+            scene: 'secretsanta',
+            text: `Klasėje mokosi 10 mokinių. Per „Slaptojo Kalėdų Senelio“ žaidimą kiekvienas mokinys padovanojo po 1 dovanėlę kiekvienam savo klasės draugui. Kiek iš viso dovanėlių buvo išdalinta?`,
+            hint: `Kiekvienas iš 10 mokinių paruošė po 9 dovanėles (visiems, išskyrus save).`,
+            answer: `90 dovanėlių`,
+            accepted: ['90', '90 dovaneliu', '90 dovanėlių', '90 dovanu', '90 dovanų'],
+            explanation: `Kiekvienas iš 10 mokinių įteikė po 9 dovanėles: 10 × 9 = 90 dovanėlių.`
+        },
+        {
+            id: 8,
+            scene: 'bakery',
+            text: `Nykštukas kasdien iškepdavo 3 meduoliais daugiau nei ankstesnę dieną. Pirmąją dieną jis iškepė 10 meduolių. Kiek meduolių jis iškepė 6-ąją dieną?`,
+            hint: `Aritmetinė progresija: a₁ = 10, d = 3, ieškome a₆ = a₁ + 5d.`,
+            answer: `25 meduolius`,
+            accepted: ['25', '25 meduolius', '25 meduoliai', '25 meduolių'],
+            explanation: `a₆ = 10 + 5 × 3 = 10 + 15 = 25 meduolius.`
+        },
+        {
+            id: 9,
+            scene: 'gifts',
+            text: `Dovanų dėžutė yra stačiakampio gretasienio formos, jos matmenys: ilgis 30 cm, plotis 20 cm, aukštis 10 cm. Koks yra šios dėžutės tūris kubiniais centimetrais?`,
+            hint: `Stačiakampio gretasienio tūris V = a · b · c.`,
+            answer: `6000 cm³`,
+            accepted: ['6000', '6000 cm3', '6000 cm³', '6000cm3'],
+            explanation: `V = 30 × 20 × 10 = 6000 cm³.`
+        },
+        {
+            id: 10,
+            scene: 'sleigh',
+            text: `Kalėdų Senelio rogės skrenda 60 km/h greičiu. Kiek kilometrų jos nuskris per 1 valandą ir 30 minučių?`,
+            hint: `1 valanda ir 30 minučių yra 1,5 valandos.`,
+            answer: `90 km`,
+            accepted: ['90', '90 km', '90km', '90 kilometru', '90 kilometrų'],
+            explanation: `Kelias s = v · t = 60 × 1,5 = 90 km.`
+        }
+    ];
+
+    // PEERJS REALAUS LAIKO ŽAIDIMO BŪSENA (VEIKIA BET KURIOJE VIEŠOJE NUORODOJE BE SERVERIO)
+    let peer = null;
+    let hostConnections = {};
+    let studentConn = null;
+    let liveMode = false;
+    let roomCode = '';
+    let playersData = {};
+    let revealNamesAndAnswers = false;
+    let currentGameStatus = 'lobby';
+
+    const SECRET_ALIASES = [
+        '🎄 Eglutė', '⛄ Besmegenis', '🦌 Elniukas', '🎅 Nykštukas',
+        '❄️ Snaigė', '⭐ Žvaigždė', '🎁 Dovanėlė', '🔔 Varpelis',
+        '🍪 Meduolis', '🕯️ Žvakelė', '🛷 Rogutės', '🧣 Šalikas',
+        '🍭 Saldainis', '🦊 Laputė', '🦉 Pelėda', '🐻 Meškiukas'
+    ];
+
+    let studentRoom = '';
+    let studentName = '';
+    let lastStudentSlideIdx = -1;
+
+    function normalizeStr(s) {
+        return String(s || '')
+            .toLowerCase()
+            .trim()
+            .replace(/,/g, '.')
+            .replace(/\s+/g, ' ');
+    }
+
+    function checkAnswerCorrect(slide, userAns) {
+        const clean = normalizeStr(userAns);
+        if (!clean) return false;
+        if (slide.accepted.some(a => normalizeStr(a) === clean)) return true;
+        const numOnly = clean.replace(/[^0-9.\-]/g, '');
+        if (numOnly && slide.accepted.some(a => normalizeStr(a) === numOnly)) return true;
+        return false;
+    }
+
+    function calculatePlayerScore(playerObj) {
+        let pts = 0;
+        const ansMap = playerObj.answers || {};
+        SLIDES.forEach((sl, idx) => {
+            if (checkAnswerCorrect(sl, ansMap[idx])) pts++;
+        });
+        return pts;
+    }
+
+    function broadcastRoomState() {
+        if (!liveMode) return;
+        const payload = {
+            type: 'STATE',
+            status: currentGameStatus,
+            slideIdx: currentIdx
+        };
+        Object.values(hostConnections).forEach(conn => {
+            if (conn && conn.open) conn.send(payload);
+        });
+    }
+
+    // MOKYTOJOS QR KAMBARIO SUKŪRIMAS
+    function openTeacherLobby() {
+        if (peer) {
+            try { peer.destroy(); } catch (e) {}
+        }
+        hostConnections = {};
+        playersData = {};
+        liveMode = true;
+        currentGameStatus = 'lobby';
+
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        roomCode = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        const hostPeerId = `kaledos-ivb-${roomCode}`;
+
+        document.getElementById('lobby-room-code').textContent = roomCode;
+        const qrContainer = document.getElementById('qrcode-container');
+        qrContainer.innerHTML = '';
+        const joinUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+        new QRCode(qrContainer, {
+            text: joinUrl,
+            width: 190,
+            height: 190,
+            colorDark: '#064e3b',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+
+        renderLobbyPlayers();
+        showScreen('lobby');
+
+        peer = new Peer(hostPeerId);
+        peer.on('error', () => {
+            const list = document.getElementById('players-list');
+            if (list && Object.keys(playersData).length === 0) {
+                list.innerHTML = `<span class="text-amber-900 font-bold text-sm">Ryšio serveris jungiasi... Mokiniai gali jungtis kodu: <b>${roomCode}</b></span>`;
+            }
+        });
+        peer.on('connection', (conn) => {
+            conn.on('data', (data) => {
+                if (!data || typeof data !== 'object') return;
+                if (data.type === 'JOIN') {
+                    const pid = conn.peer;
+                    hostConnections[pid] = conn;
+                    if (!playersData[pid]) {
+                        const randomBase = SECRET_ALIASES[Math.floor(Math.random() * SECRET_ALIASES.length)];
+                        const randomNum = Math.floor(10 + Math.random() * 89);
+                        playersData[pid] = {
+                            name: data.name || 'Mokinys',
+                            alias: `${randomBase} #${randomNum}`,
+                            answers: {},
+                            joinedAt: Date.now()
+                        };
+                    } else {
+                        playersData[pid].name = data.name || playersData[pid].name;
+                    }
+                    conn.send({
+                        type: 'WELCOME',
+                        alias: playersData[pid].alias,
+                        status: currentGameStatus,
+                        slideIdx: currentIdx
+                    });
+                    renderLobbyPlayers();
+                    updateAnsweredBadge();
+                } else if (data.type === 'ANSWER') {
+                    const pid = conn.peer;
+                    if (playersData[pid]) {
+                        playersData[pid].answers[data.slideIdx] = data.value;
+                        updateAnsweredBadge();
+                        if (!reviewScreen.classList.contains('hidden')) {
+                            renderLeaderboard();
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    function syncRoomState(status, slideIdx) {
+        currentGameStatus = status;
+        broadcastRoomState();
+    }
+
+    function updateAnsweredBadge() {
+        const pill = document.getElementById('live-status-pill');
+        if (!liveMode) {
+            pill.classList.add('hidden');
+            return;
+        }
+        pill.classList.remove('hidden');
+        const allPlayers = Object.values(playersData);
+        const answeredCount = allPlayers.filter(p => p.answers && p.answers[currentIdx] !== undefined && String(p.answers[currentIdx]).trim() !== '').length;
+        document.getElementById('answered-count-text').textContent = `${answeredCount} / ${allPlayers.length}`;
+    }
+
+    function renderLobbyPlayers() {
+        const list = document.getElementById('players-list');
+        const badge = document.getElementById('players-count-badge');
+        const arr = Object.values(playersData).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        badge.textContent = arr.length;
+        if (arr.length === 0) {
+            list.innerHTML = '<span class="text-slate-500 italic text-sm">Laukiama pirmųjų mokinių...</span>';
+            return;
+        }
+        list.innerHTML = '';
+        arr.forEach(p => {
+            const tag = document.createElement('span');
+            tag.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-100 border border-emerald-500 text-emerald-950 font-extrabold text-sm shadow-sm';
+            tag.textContent = p.alias || '🎄 Dalyvis';
+            list.appendChild(tag);
+        });
+    }
+
+    function renderLeaderboard() {
+        const box = document.getElementById('leaderboard-list');
+        box.innerHTML = '';
+        const ranked = Object.values(playersData)
+            .map(p => ({ ...p, score: calculatePlayerScore(p) }))
+            .sort((a, b) => b.score - a.score);
+
+        if (ranked.length === 0) {
+            box.innerHTML = '<p class="text-center font-bold text-slate-700 py-8">Prisijungusių žaidėjų nebuvo.</p>';
+            return;
+        }
+
+        ranked.forEach((p, idx) => {
+            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+            const displayName = revealNamesAndAnswers
+                ? `${p.alias || 'Dalyvis'} <span class="text-red-800 font-black">(${p.name})</span>`
+                : `${p.alias || '🎄 Dalyvis'}`;
+
+            let answersHtml = '';
+            if (revealNamesAndAnswers) {
+                const ansObj = p.answers || {};
+                const chips = SLIDES.map((sl, i) => {
+                    const val = ansObj[i] && String(ansObj[i]).trim() !== '' ? ansObj[i] : '—';
+                    const ok = checkAnswerCorrect(sl, val);
+                    return `<span class="px-2 py-1 rounded-lg text-xs font-extrabold border ${ok ? 'bg-emerald-100 border-emerald-500 text-emerald-950' : 'bg-red-100 border-red-400 text-red-950'}">${sl.id}: ${val}</span>`;
+                }).join('');
+                answersHtml = `<div class="mt-3 pt-2.5 border-t border-slate-300/70 flex flex-wrap gap-1.5">${chips}</div>`;
+            }
+
+            const row = document.createElement('div');
+            row.className = `p-4 rounded-2xl border-2 ${idx === 0 ? 'bg-amber-100 border-amber-500 shadow-md' : 'bg-white/85 border-amber-600/30'}`;
+            row.innerHTML = `
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl sm:text-3xl font-black w-10 text-center">${medal}</span>
+                        <span class="font-extrabold text-lg sm:text-2xl text-slate-900">${displayName}</span>
+                    </div>
+                    <span class="px-4 py-1.5 rounded-xl bg-emerald-800 text-white font-black text-lg sm:text-xl shrink-0">
+                        ${p.score} / ${SLIDES.length} tšk.
+                    </span>
+                </div>
+                ${answersHtml}
+            `;
+            box.appendChild(row);
+        });
+    }
+
+    // MOKINIO REŽIMAS
+    function enterStudentMode(prefillRoom) {
+        if (prefillRoom) {
+            document.getElementById('student-room-input').value = prefillRoom;
+        }
+        showScreen('student');
+    }
+
+    function joinAsStudent() {
+        const rCode = document.getElementById('student-room-input').value.trim().toUpperCase();
+        const pName = document.getElementById('student-name-input').value.trim();
+        const errEl = document.getElementById('student-join-error');
+        const joinBtn = document.getElementById('student-join-btn');
+
+        if (!rCode || !pName) {
+            errEl.textContent = 'Įveskite kambario kodą ir savo vardą!';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        errEl.classList.add('hidden');
+        joinBtn.disabled = true;
+        joinBtn.textContent = 'Jungiamasi...';
+
+        studentRoom = rCode;
+        studentName = pName;
+
+        if (peer) {
+            try { peer.destroy(); } catch (e) {}
+        }
+
+        peer = new Peer();
+        peer.on('open', () => {
+            const hostId = `kaledos-ivb-${studentRoom}`;
+            studentConn = peer.connect(hostId, { reliable: true });
+
+            studentConn.on('open', () => {
+                studentConn.send({ type: 'JOIN', name: studentName });
+            });
+
+            studentConn.on('data', (data) => {
+                if (!data || typeof data !== 'object') return;
+                if (data.type === 'WELCOME') {
+                    document.getElementById('student-join-box').classList.add('hidden');
+                    document.getElementById('student-wait-box').classList.remove('hidden');
+                    document.getElementById('student-welcome-name').textContent = `Labas, ${studentName}!`;
+                    document.getElementById('student-alias-badge').textContent = `Tavo slapyvardis ekrane: ${data.alias}`;
+                    document.getElementById('st-player-tag').textContent = data.alias;
+                    updateStudentUI(data);
+                } else if (data.type === 'STATE') {
+                    updateStudentUI(data);
+                }
+            });
+
+            studentConn.on('error', () => {
+                errEl.textContent = 'Nepavyko rasti kambario. Patikrinkite kodą!';
+                errEl.classList.remove('hidden');
+                joinBtn.disabled = false;
+                joinBtn.textContent = 'Prisijungti prie žaidimo!';
+            });
+        });
+
+        peer.on('error', () => {
+            errEl.textContent = 'Kambarys nerastas arba mokytoja dar nepaleido žaidimo.';
+            errEl.classList.remove('hidden');
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Prisijungti prie žaidimo!';
+        });
+    }
+
+    function updateStudentUI(roomData) {
+        const waitBox = document.getElementById('student-wait-box');
+        const qBox = document.getElementById('student-question-box');
+        const finBox = document.getElementById('student-finish-box');
+
+        if (roomData.status === 'lobby') {
+            waitBox.classList.remove('hidden');
+            qBox.classList.add('hidden');
+            finBox.classList.add('hidden');
+        } else if (roomData.status === 'playing') {
+            waitBox.classList.add('hidden');
+            qBox.classList.remove('hidden');
+            finBox.classList.add('hidden');
+
+            const sIdx = roomData.slideIdx || 0;
+            if (sIdx !== lastStudentSlideIdx) {
+                lastStudentSlideIdx = sIdx;
+                document.getElementById('st-q-badge').textContent = `${sIdx + 1} klausimas iš ${SLIDES.length}`;
+                document.getElementById('student-answer-input').value = window._myAnswers?.[sIdx] || '';
+                document.getElementById('student-saved-msg').classList.add('hidden');
+            }
+        } else if (roomData.status === 'review') {
+            waitBox.classList.add('hidden');
+            qBox.classList.add('hidden');
+            finBox.classList.remove('hidden');
+
+            const myAns = window._myAnswers || {};
+            let score = 0;
+            const breakdown = document.getElementById('st-answers-breakdown');
+            breakdown.innerHTML = '';
+
+            SLIDES.forEach((sl, idx) => {
+                const given = myAns[idx] || '—';
+                const isOk = checkAnswerCorrect(sl, given);
+                if (isOk) score++;
+                const row = document.createElement('div');
+                row.className = `p-2.5 rounded-xl border ${isOk ? 'bg-emerald-100 border-emerald-500 text-emerald-950' : 'bg-red-100 border-red-400 text-red-950'}`;
+                row.innerHTML = `<strong>${sl.id} kl.:</strong> Tavo: <b>${given}</b> • Ats.: <b>${sl.answer}</b> ${isOk ? '✅' : '❌'}`;
+                breakdown.appendChild(row);
+            });
+            document.getElementById('st-final-score').textContent = `${score} / ${SLIDES.length} taškų`;
+        }
+    }
+
+    function saveStudentAnswer() {
+        const val = document.getElementById('student-answer-input').value.trim();
+        if (!val || lastStudentSlideIdx < 0 || !studentConn || !studentConn.open) return;
+        if (!window._myAnswers) window._myAnswers = {};
+        window._myAnswers[lastStudentSlideIdx] = val;
+
+        studentConn.send({
+            type: 'ANSWER',
+            slideIdx: lastStudentSlideIdx,
+            value: val
+        });
+
+        document.getElementById('student-saved-msg').classList.remove('hidden');
+    }
+
+    // BENDRA VIKTORINOS BŪSENA
+    let currentIdx = 0;
+    let reviewIdx = 0;
+    let currentScene = 'cover';
+    let visitedSlides = new Set([0]);
+
+    let timeLeft = 120;
+    let timerRunning = false;
+    let timerInterval = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const studentScreen = document.getElementById('student-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const reviewScreen = document.getElementById('review-screen');
+    const topBar = document.getElementById('top-bar');
+    const dotsBar = document.getElementById('dots-bar');
+
+    function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timeLeft = 120;
+        const btn = document.getElementById('timer-btn');
+        btn.textContent = formatTime(timeLeft);
+        btn.classList.remove('warning');
+    }
+
+    function toggleTimer() {
+        const btn = document.getElementById('timer-btn');
+        if (timerRunning) {
+            clearInterval(timerInterval);
+            timerRunning = false;
+        } else {
+            if (timeLeft <= 0) timeLeft = 120;
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                btn.textContent = formatTime(Math.max(0, timeLeft));
+                if (timeLeft <= 15 && timeLeft > 0) btn.classList.add('warning');
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerRunning = false;
+                    btn.textContent = '0:00';
+                }
+            }, 1000);
+        }
+    }
+
+    function showScreen(name) {
+        startScreen.classList.add('hidden');
+        lobbyScreen.classList.add('hidden');
+        studentScreen.classList.add('hidden');
+        quizScreen.classList.add('hidden');
+        reviewScreen.classList.add('hidden');
+        topBar.classList.add('hidden');
+
+        if (name === 'start') {
+            startScreen.classList.remove('hidden');
+            currentScene = 'cover';
+            resetTimer();
+        } else if (name === 'lobby') {
+            lobbyScreen.classList.remove('hidden');
+            currentScene = 'cover';
+        } else if (name === 'student') {
+            studentScreen.classList.remove('hidden');
+            currentScene = 'cover';
+        } else if (name === 'quiz') {
+            quizScreen.classList.remove('hidden');
+            topBar.classList.remove('hidden');
+            updateAnsweredBadge();
+        } else if (name === 'review') {
+            reviewScreen.classList.remove('hidden');
+            topBar.classList.remove('hidden');
+            currentScene = 'cover';
+            resetTimer();
+        }
+    }
+
+    function renderDots() {
+        dotsBar.innerHTML = '';
+        SLIDES.forEach((s, i) => {
+            const d = document.createElement('button');
+            d.textContent = s.id;
+            d.className = 'q-dot ' + (i === currentIdx ? 'active' : (visitedSlides.has(i) ? 'visited' : 'unvisited'));
+            d.onclick = () => renderSlide(i);
+            dotsBar.appendChild(d);
+        });
+    }
+
+    function renderSlide(idx) {
+        currentIdx = idx;
+        visitedSlides.add(idx);
+        const s = SLIDES[idx];
+        currentScene = s.scene;
+
+        document.getElementById('q-number-label').textContent = `${s.id} klausimas`;
+        document.getElementById('q-text').innerHTML = s.text;
+
+        const hintBox = document.getElementById('hint-box');
+        hintBox.textContent = `💡 Užuomina: ${s.hint}`;
+        hintBox.classList.add('hidden');
+
+        document.getElementById('prev-btn').disabled = (idx === 0);
+        const nextBtn = document.getElementById('next-btn');
+        if (idx === SLIDES.length - 1) {
+            nextBtn.textContent = '🏁 Tikrinti atsakymus!';
+            nextBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base shadow-md cursor-pointer';
+        } else {
+            nextBtn.textContent = 'Kitas klausimas ➡️';
+            nextBtn.className = 'px-5 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-extrabold text-sm sm:text-base shadow-md cursor-pointer';
+        }
+
+        resetTimer();
+        renderDots();
+        updateAnsweredBadge();
+        syncRoomState('playing', idx);
+    }
+
+    function openReview() {
+        showScreen('review');
+        syncRoomState('review', currentIdx);
+
+        const lbTab = document.getElementById('tab-leaderboard-btn');
+        if (liveMode) {
+            lbTab.classList.remove('hidden');
+            renderLeaderboard();
+            setReviewTab('leaderboard');
+        } else {
+            lbTab.classList.add('hidden');
+            setReviewTab('single');
+        }
+
+        reviewIdx = 0;
+        renderSingleReview(0);
+
+        const grid = document.getElementById('all-answers-grid');
+        grid.innerHTML = '';
+        SLIDES.forEach((s) => {
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-2xl bg-white/85 border-2 border-amber-500/40 shadow-sm';
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-xs font-black uppercase text-red-700">${s.id} klausimas</span>
+                    <span class="px-3 py-0.5 rounded-lg bg-emerald-800 text-white font-extrabold text-base">${s.answer}</span>
+                </div>
+                <p class="text-sm text-slate-800 font-semibold leading-snug">${s.explanation}</p>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function renderSingleReview(idx) {
+        reviewIdx = idx;
+        const s = SLIDES[idx];
+        document.getElementById('rev-badge').textContent = `${s.id} klausimas iš ${SLIDES.length}`;
+        document.getElementById('rev-question').innerHTML = s.text;
+        document.getElementById('rev-answer').textContent = s.answer;
+        document.getElementById('rev-explanation').textContent = s.explanation;
+        document.getElementById('rev-prev-btn').disabled = (idx === 0);
+        document.getElementById('rev-next-btn').disabled = (idx === SLIDES.length - 1);
+    }
+
+    function setReviewTab(mode) {
+        const lbBtn = document.getElementById('tab-leaderboard-btn');
+        const singleBtn = document.getElementById('tab-single-btn');
+        const allBtn = document.getElementById('tab-all-btn');
+        const lbBox = document.getElementById('leaderboard-review-box');
+        const singleBox = document.getElementById('single-review-box');
+        const allBox = document.getElementById('all-review-box');
+
+        lbBox.classList.add('hidden');
+        singleBox.classList.add('hidden');
+        allBox.classList.add('hidden');
+        lbBtn.classList.replace('bg-amber-600', 'bg-slate-600');
+        singleBtn.classList.replace('bg-red-700', 'bg-slate-600');
+        allBtn.classList.replace('bg-emerald-800', 'bg-slate-600');
+
+        if (mode === 'leaderboard') {
+            lbBox.classList.remove('hidden');
+            lbBtn.classList.replace('bg-slate-600', 'bg-amber-600');
+            renderLeaderboard();
+        } else if (mode === 'single') {
+            singleBox.classList.remove('hidden');
+            singleBtn.classList.replace('bg-slate-600', 'bg-red-700');
+        } else {
+            allBox.classList.remove('hidden');
+            allBtn.classList.replace('bg-slate-600', 'bg-emerald-800');
+        }
+    }
+
+    document.getElementById('host-qr-btn').addEventListener('click', openTeacherLobby);
+    document.getElementById('lobby-back-btn').addEventListener('click', () => {
+        liveMode = false;
+        showScreen('start');
+    });
+    document.getElementById('lobby-start-game-btn').addEventListener('click', () => {
+        showScreen('quiz');
+        renderSlide(0);
+    });
+
+    document.getElementById('student-join-btn').addEventListener('click', joinAsStudent);
+    document.getElementById('student-submit-ans-btn').addEventListener('click', saveStudentAnswer);
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        liveMode = false;
+        showScreen('quiz');
+        renderSlide(0);
+    });
+
+    document.getElementById('hint-toggle-btn').addEventListener('click', () => {
+        document.getElementById('hint-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('timer-btn').addEventListener('click', toggleTimer);
+    document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+    document.getElementById('prev-btn').addEventListener('click', () => {
+        if (currentIdx > 0) renderSlide(currentIdx - 1);
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+        if (currentIdx < SLIDES.length - 1) {
+            renderSlide(currentIdx + 1);
+        } else {
+            openReview();
+        }
+    });
+
+    document.getElementById('tab-leaderboard-btn').addEventListener('click', () => setReviewTab('leaderboard'));
+    document.getElementById('toggle-reveal-names-btn').addEventListener('click', () => {
+        revealNamesAndAnswers = !revealNamesAndAnswers;
+        const btn = document.getElementById('toggle-reveal-names-btn');
+        btn.textContent = revealNamesAndAnswers ? '🙈 Paslėpti vardus ir atsakymus' : '👁️ Rodyti tikrus vardus ir atsakymus';
+        renderLeaderboard();
+    });
+    document.getElementById('tab-single-btn').addEventListener('click', () => setReviewTab('single'));
+    document.getElementById('tab-all-btn').addEventListener('click', () => setReviewTab('all'));
+
+    document.getElementById('rev-prev-btn').addEventListener('click', () => {
+        if (reviewIdx > 0) renderSingleReview(reviewIdx - 1);
+    });
+    document.getElementById('rev-next-btn').addEventListener('click', () => {
+        if (reviewIdx < SLIDES.length - 1) renderSingleReview(reviewIdx + 1);
+    });
+
+    document.getElementById('back-to-slides-btn').addEventListener('click', () => {
+        showScreen('quiz');
+        renderSlide(currentIdx);
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+        visitedSlides = new Set([0]);
+        liveMode = false;
+        revealNamesAndAnswers = false;
+        showScreen('start');
+    });
+
+    document.getElementById('fullscreen-btn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (!quizScreen.classList.contains('hidden')) {
+            if (e.key === 'ArrowRight') document.getElementById('next-btn').click();
+            if (e.key === 'ArrowLeft') document.getElementById('prev-btn').click();
+        }
+    });
+
+    // =========================================================================
+    // SPALVINGŲ PASAKŲ ILIUSTRACIJŲ PIEŠIMO VARIKLIS (CANVAS)
+    // =========================================================================
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let tick = 0;
+
+    const snow = Array.from({ length: 130 }, () => ({
+        x: Math.random() * 2000,
+        y: Math.random() * 1200,
+        r: Math.random() * 3.5 + 1.2,
+        vy: Math.random() * 1.1 + 0.4,
+        vx: (Math.random() - 0.5) * 0.6
+    }));
+
+    function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function getArtRegion() {
+        if (currentScene === 'cover') return { x: 0, y: 0, w: W, h: H };
+        if (W >= 768) return { x: W * 0.5, y: 0, w: W * 0.5, h: H };
+        return { x: 0, y: H * 0.58, w: W, h: H * 0.42 };
+    }
+
+    function drawSky(r, topC, midC, botC) {
+        const g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+        g.addColorStop(0, topC);
+        g.addColorStop(0.55, midC);
+        g.addColorStop(1, botC);
+        ctx.fillStyle = g;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+
+    function drawSnowHills(r, c1 = '#e0f2fe', c2 = '#ffffff') {
+        ctx.fillStyle = c1;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y + r.h);
+        ctx.lineTo(r.x, r.y + r.h * 0.72);
+        ctx.bezierCurveTo(r.x + r.w * 0.3, r.y + r.h * 0.62, r.x + r.w * 0.65, r.y + r.h * 0.80, r.x + r.w, r.y + r.h * 0.68);
+        ctx.lineTo(r.x + r.w, r.y + r.h);
+        ctx.fill();
+
+        ctx.fillStyle = c2;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y + r.h);
+        ctx.lineTo(r.x, r.y + r.h * 0.80);
+        ctx.bezierCurveTo(r.x + r.w * 0.35, r.y + r.h * 0.88, r.x + r.w * 0.7, r.y + r.h * 0.73, r.x + r.w, r.y + r.h * 0.82);
+        ctx.lineTo(r.x + r.w, r.y + r.h);
+        ctx.fill();
+    }
+
+    function drawPineTree(cx, by, s, decorated = true) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 10 * s, by - 26 * s, 20 * s, 28 * s);
+
+        const layers = [
+            { y: -22, w: 72, h: 58 },
+            { y: -62, w: 58, h: 54 },
+            { y: -100, w: 44, h: 48 },
+            { y: -134, w: 30, h: 42 }
+        ];
+        layers.forEach((L, idx) => {
+            ctx.fillStyle = idx % 2 === 0 ? '#15803d' : '#16a34a';
+            ctx.beginPath();
+            ctx.moveTo(cx, by + (L.y - L.h) * s);
+            ctx.lineTo(cx - L.w * s, by + L.y * s);
+            ctx.lineTo(cx + L.w * s, by + L.y * s);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(cx, by + (L.y - L.h) * s);
+            ctx.lineTo(cx - L.w * 0.36 * s, by + (L.y - L.h * 0.62) * s);
+            ctx.lineTo(cx + L.w * 0.36 * s, by + (L.y - L.h * 0.62) * s);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        if (decorated) {
+            const cols = ['#ef4444', '#fbbf24', '#38bdf8', '#f472b6', '#a855f7'];
+            const pts = [[-36,-35],[0,-30],[36,-35],[-26,-72],[18,-70],[-15,-108],[14,-105]];
+            pts.forEach((p, i) => {
+                ctx.fillStyle = cols[i % cols.length];
+                ctx.beginPath();
+                ctx.arc(cx + p[0] * s, by + p[1] * s, 6.5 * s, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            drawStar(cx, by - 182 * s, 14 * s, '#facc15');
+        }
+    }
+
+    function drawStar(cx, cy, rad, col) {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? rad : rad * 0.45;
+            const a = (i * Math.PI) / 5 - Math.PI / 2;
+            if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawGiftBox(x, y, w, h, boxCol, ribCol) {
+        ctx.fillStyle = boxCol;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 6);
+        ctx.fill();
+        ctx.fillStyle = ribCol;
+        ctx.fillRect(x + w * 0.42, y, w * 0.16, h);
+        ctx.fillRect(x, y + h * 0.42, w, h * 0.16);
+    }
+
+    function drawLollipop(cx, cy, rad, c1, c2) {
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = Math.max(4, rad * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy + rad * 2.1);
+        ctx.stroke();
+
+        ctx.fillStyle = c1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = c2;
+        ctx.lineWidth = Math.max(3, rad * 0.22);
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 4.5; a += 0.25) {
+            const rr = (a / (Math.PI * 4.5)) * (rad * 0.85);
+            const px = cx + Math.cos(a) * rr;
+            const py = cy + Math.sin(a) * rr;
+            if (a === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+    }
+
+    function drawGarlandTop(r) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y + 10);
+        ctx.quadraticCurveTo(r.x + r.w * 0.5, r.y + 42, r.x + r.w, r.y + 10);
+        ctx.stroke();
+
+        const cols = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#f472b6'];
+        const count = Math.max(8, Math.floor(r.w / 55));
+        for (let i = 1; i < count; i++) {
+            const t = i / count;
+            const bx = r.x + r.w * t;
+            const by = r.y + 10 + Math.sin(t * Math.PI) * 16;
+            const c = cols[(i + Math.floor(tick * 0.04)) % cols.length];
+            ctx.fillStyle = c;
+            ctx.beginPath();
+            ctx.arc(bx, by + 6, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function drawSnowmanChar(cx, by, s) {
+        [
+            { y: -26, rad: 28 },
+            { y: -66, rad: 21 },
+            { y: -98, rad: 15 }
+        ].forEach(b => {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, by + b.y * s, b.rad * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        });
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(cx - 14 * s, by - 84 * s, 28 * s, 7 * s);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx - 16 * s, by - 114 * s, 32 * s, 5 * s);
+        ctx.fillRect(cx - 10 * s, by - 130 * s, 20 * s, 17 * s);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(cx, by - 98 * s);
+        ctx.lineTo(cx + 18 * s, by - 95 * s);
+        ctx.lineTo(cx, by - 92 * s);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx - 5 * s, by - 102 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 5 * s, by - 102 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function drawElfChar(cx, by, s, hatCol = '#ef4444') {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.roundRect(cx - 16 * s, by - 46 * s, 32 * s, 36 * s, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(cx, by - 60 * s, 16 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hatCol;
+        ctx.beginPath();
+        ctx.moveTo(cx - 18 * s, by - 68 * s);
+        ctx.lineTo(cx + 4 * s, by - 102 * s);
+        ctx.lineTo(cx + 18 * s, by - 68 * s);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx + 4 * s, by - 104 * s, 5 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx - 5 * s, by - 62 * s, 2.2 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 5 * s, by - 62 * s, 2.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function drawCoverScene(r) {
+        drawSky(r, '#0c4a6e', '#0284c7', '#bae6fd');
+        const rbX = r.x + r.w * 0.28;
+        const rbY = r.y + r.h * 0.34;
+        const rbRad = Math.min(r.w, r.h) * 0.24;
+        ['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'].forEach((c, i) => {
+            ctx.strokeStyle = c;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(rbX, rbY, rbRad - i * 9, Math.PI, 0);
+            ctx.stroke();
+        });
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(r.x + r.w * 0.5, r.y + r.h * 0.22, Math.min(r.w, r.h) * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawLollipop(r.x + r.w * 0.80, r.y + r.h * 0.28, 42, '#ffffff', '#ef4444');
+        drawLollipop(r.x + r.w * 0.90, r.y + r.h * 0.20, 32, '#fef08a', '#10b981');
+        drawLollipop(r.x + r.w * 0.74, r.y + r.h * 0.45, 28, '#e0f2fe', '#ec4899');
+
+        drawSnowHills(r);
+        const s = Math.min(r.w / 1100, r.h / 650);
+        drawPineTree(r.x + r.w * 0.10, r.y + r.h * 0.82, s * 1.15, true);
+        drawPineTree(r.x + r.w * 0.22, r.y + r.h * 0.78, s * 0.95, true);
+        drawPineTree(r.x + r.w * 0.86, r.y + r.h * 0.80, s * 1.1, true);
+        drawPineTree(r.x + r.w * 0.50, r.y + r.h * 0.85, s * 1.65, true);
+
+        drawSnowmanChar(r.x + r.w * 0.61, r.y + r.h * 0.86, s * 1.15);
+        drawElfChar(r.x + r.w * 0.05, r.y + r.h * 0.90, s * 1.35, '#dc2626');
+
+        drawGiftBox(r.x + r.w * 0.18, r.y + r.h * 0.85, 58 * s, 50 * s, '#16a34a', '#facc15');
+        drawGiftBox(r.x + r.w * 0.42, r.y + r.h * 0.84, 52 * s, 45 * s, '#dc2626', '#fde047');
+        drawGiftBox(r.x + r.w * 0.74, r.y + r.h * 0.84, 65 * s, 55 * s, '#2563eb', '#facc15');
+        drawGiftBox(r.x + r.w * 0.88, r.y + r.h * 0.86, 55 * s, 48 * s, '#db2777', '#fef08a');
+        drawGarlandTop(r);
+    }
+
+    function drawSnowmenScene(r) {
+        drawSky(r, '#1e3a8a', '#2563eb', '#93c5fd');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.16, r.y + r.h * 0.76, s * 0.9, true);
+        drawPineTree(r.x + r.w * 0.84, r.y + r.h * 0.76, s * 0.95, true);
+        drawSnowmanChar(r.x + r.w * 0.40, r.y + r.h * 0.85, s * 1.35);
+        drawSnowmanChar(r.x + r.w * 0.64, r.y + r.h * 0.86, s * 1.15);
+        drawElfChar(r.x + r.w * 0.24, r.y + r.h * 0.89, s * 1.25, '#dc2626');
+        drawElfChar(r.x + r.w * 0.78, r.y + r.h * 0.89, s * 1.25, '#2563eb');
+        drawGiftBox(r.x + r.w * 0.10, r.y + r.h * 0.87, 46 * s, 40 * s, '#ef4444', '#facc15');
+        drawGarlandTop(r);
+    }
+
+    function drawRebusScene(r) {
+        drawSky(r, '#7f1d1d', '#b91c1c', '#fca5a5');
+        drawSnowHills(r, '#fef3c7', '#ffffff');
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.24, r.y + r.h * 0.82, s * 1.25, true);
+        drawPineTree(r.x + r.w * 0.76, r.y + r.h * 0.82, s * 1.15, true);
+        drawElfChar(r.x + r.w * 0.50, r.y + r.h * 0.86, s * 1.55, '#dc2626');
+        drawGiftBox(r.x + r.w * 0.34, r.y + r.h * 0.84, 58 * s, 50 * s, '#16a34a', '#fde047');
+        drawGiftBox(r.x + r.w * 0.60, r.y + r.h * 0.85, 52 * s, 46 * s, '#2563eb', '#facc15');
+        drawGarlandTop(r);
+    }
+
+    function drawTrainScene(r) {
+        drawSky(r, '#0f172a', '#1d4ed8', '#7dd3fc');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.82, r.y + r.h * 0.75, s * 1.0, true);
+        const tx = r.x + r.w * 0.18;
+        const ty = r.y + r.h * 0.78;
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(tx, ty - 65 * s, 150 * s, 55 * s);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(tx + 145 * s, ty - 82 * s, 85 * s, 72 * s);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(tx + 160 * s, ty - 68 * s, 32 * s, 26 * s);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(tx + 22 * s, ty - 95 * s, 22 * s, 30 * s);
+        [28, 75, 125, 185].forEach(wx => {
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(tx + wx * s, ty, 18 * s, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        drawGarlandTop(r);
+    }
+
+    function drawCocoaScene(r) {
+        drawSky(r, '#4c1d95', '#7c3aed', '#ddd6fe');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        const mx = r.x + r.w * 0.50;
+        const my = r.y + r.h * 0.72;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(mx - 65 * s, my - 70 * s, 130 * s, 95 * s, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 10 * s;
+        ctx.beginPath();
+        ctx.arc(mx + 65 * s, my - 25 * s, 26 * s, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(mx - 42 * s, my - 76 * s, 24 * s, 16 * s);
+        ctx.fillRect(mx - 8 * s, my - 80 * s, 24 * s, 18 * s);
+        ctx.fillRect(mx + 24 * s, my - 75 * s, 22 * s, 15 * s);
+        drawElfChar(r.x + r.w * 0.22, r.y + r.h * 0.88, s * 1.2, '#16a34a');
+        drawGarlandTop(r);
+    }
+
+    function drawCandlesScene(r) {
+        drawSky(r, '#451a03', '#92400e', '#fde68a');
+        drawSnowHills(r, '#fef3c7', '#ffffff');
+        const s = Math.min(r.w / 560, r.h / 650);
+        const cols = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'];
+        for (let i = 0; i < 4; i++) {
+            const cx = r.x + r.w * (0.24 + i * 0.17);
+            const ch = (55 + i * 24) * s;
+            const cy = r.y + r.h * 0.78 - ch;
+            ctx.fillStyle = cols[i];
+            ctx.fillRect(cx - 16 * s, cy, 32 * s, ch);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - 14 * s, 7 * s, 13 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        drawGarlandTop(r);
+    }
+
+    function drawFireworksScene(r) {
+        drawSky(r, '#020617', '#1e1b4b', '#312e81');
+        const bursts = [
+            { x: 0.30, y: 0.25, c: '#f43f5e' },
+            { x: 0.70, y: 0.22, c: '#facc15' },
+            { x: 0.52, y: 0.40, c: '#38bdf8' }
+        ];
+        bursts.forEach(b => {
+            const bx = r.x + r.w * b.x;
+            const by = r.y + r.h * b.y;
+            ctx.strokeStyle = b.c;
+            ctx.lineWidth = 3;
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+                ctx.beginPath();
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + Math.cos(a) * 58, by + Math.sin(a) * 58);
+                ctx.stroke();
+            }
+        });
+        drawSnowHills(r, '#cbd5e1', '#f8fafc');
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.20, r.y + r.h * 0.84, s * 1.1, true);
+        drawPineTree(r.x + r.w * 0.80, r.y + r.h * 0.84, s * 1.1, true);
+    }
+
+    function drawSecretSantaScene(r) {
+        drawSky(r, '#064e3b', '#059669', '#a7f3d0');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.50, r.y + r.h * 0.82, s * 1.4, true);
+        drawGiftBox(r.x + r.w * 0.22, r.y + r.h * 0.80, 75 * s, 60 * s, '#ef4444', '#facc15');
+        drawGiftBox(r.x + r.w * 0.66, r.y + r.h * 0.80, 75 * s, 60 * s, '#2563eb', '#fde047');
+        drawElfChar(r.x + r.w * 0.36, r.y + r.h * 0.88, s * 1.2, '#dc2626');
+        drawElfChar(r.x + r.w * 0.64, r.y + r.h * 0.88, s * 1.2, '#f59e0b');
+        drawGarlandTop(r);
+    }
+
+    function drawBakeryScene(r) {
+        drawSky(r, '#7c2d12', '#c2410c', '#fed7aa');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        const hx = r.x + r.w * 0.50;
+        const hy = r.y + r.h * 0.80;
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(hx - 95 * s, hy - 110 * s, 190 * s, 110 * s);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(hx - 115 * s, hy - 110 * s);
+        ctx.lineTo(hx, hy - 185 * s);
+        ctx.lineTo(hx + 115 * s, hy - 110 * s);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(hx - 24 * s, hy - 65 * s, 48 * s, 65 * s);
+        drawLollipop(r.x + r.w * 0.22, r.y + r.h * 0.62, 28 * s, '#ffffff', '#ef4444');
+        drawLollipop(r.x + r.w * 0.78, r.y + r.h * 0.62, 28 * s, '#fef08a', '#16a34a');
+        drawGarlandTop(r);
+    }
+
+    function drawGiftsScene(r) {
+        drawSky(r, '#312e81', '#4338ca', '#a5b4fc');
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.25, r.y + r.h * 0.82, s * 1.15, true);
+        drawGiftBox(r.x + r.w * 0.42, r.y + r.h * 0.68, 120 * s, 95 * s, '#dc2626', '#facc15');
+        drawGiftBox(r.x + r.w * 0.68, r.y + r.h * 0.76, 85 * s, 70 * s, '#16a34a', '#fde047');
+        drawElfChar(r.x + r.w * 0.16, r.y + r.h * 0.88, s * 1.25, '#dc2626');
+        drawGarlandTop(r);
+    }
+
+    function drawSleighScene(r) {
+        drawSky(r, '#0c4a6e', '#0369a1', '#bae6fd');
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(r.x + r.w * 0.78, r.y + r.h * 0.22, 38, 0, Math.PI * 2);
+        ctx.fill();
+        drawSnowHills(r);
+        const s = Math.min(r.w / 560, r.h / 650);
+        drawPineTree(r.x + r.w * 0.20, r.y + r.h * 0.84, s * 1.1, true);
+        drawPineTree(r.x + r.w * 0.80, r.y + r.h * 0.84, s * 1.1, true);
+        const sx = r.x + r.w * 0.45;
+        const sy = r.y + r.h * 0.42 + Math.sin(tick * 0.05) * 8;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(sx - 55 * s, sy - 30 * s, 110 * s, 42 * s, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 5 * s;
+        ctx.beginPath();
+        ctx.moveTo(sx - 65 * s, sy + 20 * s);
+        ctx.lineTo(sx + 68 * s, sy + 20 * s);
+        ctx.stroke();
+        drawElfChar(sx - 15 * s, sy - 10 * s, s * 1.0, '#dc2626');
+    }
+
+    function animate() {
+        tick++;
+        const r = getArtRegion();
+        ctx.clearRect(0, 0, W, H);
+
+        switch (currentScene) {
+            case 'snowmen': drawSnowmenScene(r); break;
+            case 'rebus': drawRebusScene(r); break;
+            case 'train': drawTrainScene(r); break;
+            case 'cocoa': drawCocoaScene(r); break;
+            case 'candles': drawCandlesScene(r); break;
+            case 'fireworks': drawFireworksScene(r); break;
+            case 'secretsanta': drawSecretSantaScene(r); break;
+            case 'bakery': drawBakeryScene(r); break;
+            case 'gifts': drawGiftsScene(r); break;
+            case 'sleigh': drawSleighScene(r); break;
+            default: drawCoverScene(r); break;
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        snow.forEach(p => {
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(tick * 0.02 + p.y * 0.01) * 0.3;
+            if (p.y > H) { p.y = -10; p.x = Math.random() * W; }
+            if (p.x > W) p.x = 0;
+            if (p.x < 0) p.x = W;
+            if (p.x >= r.x) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    // Jei atidaryta per nuorodą su ?room=XXXX – įjungti mokinio prisijungimo ekraną
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = urlParams.get('room');
+    if (paramRoom) {
+        enterStudentMode(paramRoom);
+    }
+
+    window.onload = function () {
+        animate();
+    };
+    </script>
+</body>
+</html>
