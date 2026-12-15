@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operacija: Kalėdų Senelio matematika! (10–11 kl. protmūšis)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- QRCode.js biblioteka -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Tone.js garsiniam laikmačio signalui -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top left, #1e293b, #0f172a 60%, #172554);
+      min-height: 100vh;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .display-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Krintančio sniego animacija fone */
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.35);
+      user-select: none;
+      pointer-events: none;
+      z-index: 0;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-10vh) rotate(0deg); }
+      100% { transform: translateY(110vh) rotate(360deg); }
+    }
+
+    /* Laikmačio mirksėjimas likus mažai laiko */
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); background-color: #dc2626; }
+      50% { transform: scale(1.04); background-color: #991b1b; }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 1s infinite;
+    }
+
+    /* Sprendimo kortelės atidarymo animacija */
+    .reveal-box {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Gražus slinkties takelis navigacijai */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-amber-400 selection:text-slate-900">
+
+  <!-- Snaigių konteineris -->
+  <div id="snow-container" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- MOKINIO REŽIMAS (?role=student arba peržiūra iš meniu)    -->
+  <!-- ========================================================= -->
+  <div id="student-app" class="hidden relative z-20 min-h-screen flex flex-col justify-between">
+    
+    <!-- Mokinio viršutinė juosta -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-white/10 px-4 py-3 shadow-lg">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white text-base shadow">
+            <i class="fa-solid fa-sleigh"></i>
+          </span>
+          <div>
+            <span class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Kalėdų protmūšis</span>
+            <span id="student-header-team" class="display-font text-sm sm:text-base font-bold text-white">Mokinio režimas</span>
+      <!-- Uždavinių navigacijos juosta (1–20) -->
+      <!-- Uždavinių navigacijos juosta (1–15) -->
+      <div class="bg-slate-950/60 border-t border-white/5 px-3 sm:px-6 py-2">
+        <div class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+          <button onclick="goToView('intro')" id="nav-btn-intro" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-white/10 text-white hover:bg-white/20 transition">
+            <i class="fa-solid fa-house mr-1"></i>Pradžia
+          </button>
+          <div id="task-nav-pills" class="flex items-center gap-1.5">
+            <!-- Sugeneruojama per JS (1–15) -->
+          </div>
+          <button onclick="goToView('answers')" id="nav-btn-answers" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition">
+            <i class="fa-solid fa-list-check mr-1"></i>Lentelė
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mokinio turinio konteineris -->
+    <main class="flex-grow max-w-xl w-full mx-auto px-4 py-6">
+
+      <!-- 1. MOKINIO PRISIJUNGIMO LANGAS -->
+      <section id="student-login-view" class="bg-gradient-to-br from-slate-800/95 via-indigo-950/95 to-slate-900/95 border-2 border-amber-400/50 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-6">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white text-4xl shadow-xl">
+          <i class="fa-solid fa-gifts"></i>
+        </div>
+
+        <div class="space-y-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs uppercase tracking-wider">
+            10–11 klasių šventinis turnyras
+          </span>
+          <h1 class="display-font text-3xl sm:text-4xl font-bold text-white leading-tight">
+            Operacija: Kalėdų Senelio matematika!
+          </h1>
+          <p class="text-sm sm:text-base text-slate-300 font-medium">
+            Įveskite savo komandos pavadinimą arba vardą, kad pradėtumėte ir matytumėte viską lentoje.
+          </p>
+        </div>
+
+        <form onsubmit="handleStudentLogin(event)" class="space-y-4 text-left">
+          <div>
+            <label for="student-team-input" class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">
+              Komandos pavadinimas arba vardas *
+            </label>
+            <input id="student-team-input" type="text" required maxlength="36" placeholder="Pvz., Rudolfo elniai / Jonas K." class="w-full px-4 py-3.5 rounded-2xl bg-slate-950/80 border-2 border-white/20 focus:border-amber-400 focus:outline-none text-white font-bold text-base placeholder:text-slate-500" />
+          </div>
+
+          <div>
+            <label for="student-class-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">
+              Klasė (nebūtina)
+            </label>
+            <input id="student-class-input" type="text" maxlength="16" placeholder="Pvz., 10a arba 11b" class="w-full px-4 py-3 rounded-2xl bg-slate-950/80 border-2 border-white/15 focus:border-amber-400 focus:outline-none text-white font-bold text-base placeholder:text-slate-500" />
+          </div>
+
+          <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-lg shadow-xl flex items-center justify-center gap-2 transition active:scale-95 mt-2">
+            <i class="fa-solid fa-rocket"></i>
+            <span>Prisijungti prie žaidimo!</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- 2. MOKINIO UŽDAVINIŲ SPRENDIMO LANGAS -->
+      <section id="student-play-view" class="hidden space-y-5">
+        
+        <!-- Greitas perjungimas 1–15 -->
+        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3">
+          <div class="flex items-center justify-between text-xs font-extrabold text-slate-400 mb-2 px-1">
+            <span>Pasirinkite numerį (1–15):</span>
+            <span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i>Žalia = įrašyta</span>
+          </div>
+          <div id="student-pills-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+            <!-- Sugeneruojama per JS -->
+          </div>
+        </div>
+
+        <!-- Mokinio atsakymų pultas (be uždavinio sąlygos) -->
+        <div id="student-task-card" class="rounded-3xl p-5 sm:p-7 bg-amber-50 text-slate-900 border-4 border-amber-300 shadow-2xl space-y-5">
+          <div class="flex items-center justify-between gap-2 border-b-2 border-black/10 pb-3">
+            <div class="flex items-center gap-3">
+              <span id="student-task-num" class="display-font w-12 h-12 rounded-2xl bg-rose-600 text-white text-2xl font-bold flex items-center justify-center shadow">1</span>
+              <div>
+                <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Aktyvus numeris</span>
+                <h2 id="student-task-title" class="display-font text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                  1-asis sunuveris
+                </h2>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-indigo-800 bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200">
+              <i class="fa-solid fa-tv mr-1"></i>Žiūrėkite į lentą
+            </span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/90 border border-black/10 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 text-lg">
+              <i class="fa-solid fa-chalkboard"></i>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-700 leading-snug">
+              Prisijungta! Užduotį žiūrėkite lentoje, o čia tik įrašykite savo atsakymą.
+            </p>
+          </div>
+
+          <!-- Atsakymo įvedimo forma -->
+          <div class="pt-1 space-y-2">
+            <label for="student-answer-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Komandos atsakymas šiam numeriui:
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="student-answer-input" type="text" placeholder="Įrašykite atsakymą (pvz., 6 arba 30 cm)" class="w-full px-4 py-3.5 rounded-2xl bg-white border-2 border-slate-300 focus:border-indigo-600 focus:outline-none text-slate-900 font-extrabold text-base shadow-inner" />
+              <button onclick="saveStudentAnswer()" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-base shrink-0 shadow-lg flex items-center justify-center gap-2 transition active:scale-95">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Išsaugoti</span>
+              </button>
+            </div>
+            <p id="student-save-status" class="text-xs font-extrabold text-emerald-700 h-4"></p>
+          </div>
+        </div>
+
+        <!-- Mokinio apatinė navigacija -->
+        <div class="flex items-center justify-between gap-3">
+          <button id="btn-student-prev" onclick="studentPrevTask()" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-sm flex items-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Atgal</span>
+          </button>
+
+          <button onclick="openStudentSummary()" class="px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-2 shadow-lg transition">
+            <i class="fa-solid fa-flag-checkered"></i>
+            <span>Visi mano atsakymai</span>
+          </button>
+
+          <button id="btn-student-next" onclick="studentNextTask()" class="px-4 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm flex items-center gap-2 shadow-lg transition">
+            <span>Kitas</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. MOKINIO SUVESTINĖ IR REZULTATŲ TIKRINIMAS -->
+      <section id="student-summary-view" class="hidden space-y-5">
+        <div class="bg-white text-slate-900 rounded-3xl p-6 shadow-2xl border-4 border-amber-400 space-y-5">
+          <div class="flex items-center justify-between gap-2 border-b-2 border-slate-200 pb-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase text-indigo-600">Komandos suvestinė</span>
+              <h2 id="summary-team-title" class="display-font text-2xl font-bold text-slate-900">Komanda</h2>
+            </div>
+            <button onclick="backToStudentPlay()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs transition">
+              <i class="fa-solid fa-arrow-left mr-1"></i>Grįžti spręsti
+            </button>
+          </div>
+
+          <!-- Mokytojo atrakinimo kodas rezultatams -->
+          <div id="unlock-results-box" class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 space-y-3">
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-lock text-indigo-600 text-lg mt-0.5"></i>
+              <div>
+                <h3 class="font-extrabold text-sm text-indigo-950">Pasitikrinti rezultatus (po protmūšio)</h3>
+                <p class="text-xs text-indigo-800 font-medium mt-0.5">
+                  Kai mokytoja paskelbs atrakinimo kodą (<strong>2026</strong>), įveskite jį žemiau, kad pamatytumėte savo taškus!
+                </p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="student-unlock-code" type="text" inputmode="numeric" maxlength="6" placeholder="Kodas (pvz., 2026)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none text-slate-900 font-extrabold text-sm" />
+              <button onclick="unlockStudentResults()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shrink-0 transition">
+                Tikrinti
+              </button>
+            </div>
+            <p id="unlock-error-msg" class="text-xs font-bold text-rose-600 hidden">Neteisingas kodas! Paklauskite mokytojos.</p>
+          </div>
+
+          <!-- Rezultatų suvestinės juosta (atsiranda atrakinus) -->
+          <div id="student-score-banner" class="hidden p-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-center shadow-lg">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-100">Jūsų komandos rezultatas</div>
+            <div id="student-final-score" class="display-font text-4xl font-bold mt-1">0 / 15 taškų</div>
+          </div>
+
+          <!-- 15 įrašytų atsakymų sąrašas -->
+          <div id="student-answers-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Sugeneruojama per JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-400 font-semibold">
+      Kalėdinis matematikos protmūšis • 10–11 kl.
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MOKYTOJO / PROJEKTORIAUS REŽIMAS (Numatytasis)            -->
+  <!-- ========================================================= -->
+  <div id="teacher-app">
+
+  <!-- Viršutinė valdymo juosta (Sticky Header) -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-white/10 shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Pavadinimas / Grįžimas į pradžią -->
+      <button onclick="goToView('intro')" class="flex items-center gap-3 text-left group focus:outline-none">
+        <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white text-xl shadow-lg group-hover:scale-105 transition">
+          <i class="fa-solid fa-sleigh"></i>
+        </span>
+        <div>
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-amber-400">10–11 kl. protmūšis</span>
+          <span class="display-font text-lg sm:text-xl font-bold text-white leading-tight">Kalėdų Senelio matematika</span>
+        </div>
+      </button>
+
+      <!-- Interaktyvus Laikmatis -->
+      <div id="timer-widget" class="flex items-center gap-2 sm:gap-3 bg-slate-800/95 border border-white/15 px-3 sm:px-4 py-2 rounded-2xl shadow-inner">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-stopwatch text-amber-400 text-xl"></i>
+          <span id="timer-display" class="display-font text-2xl sm:text-3xl font-bold tracking-wider text-white tabular-nums">02:30</span>
+        </div>
+
+        <!-- Trukmės pasirinkimas -->
+        <div class="hidden md:flex items-center gap-1 border-l border-white/15 pl-2">
+          <button onclick="setTimerPreset(120)" class="px-2 py-1 text-xs font-bold rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" title="2 minutės">2:00</button>
+          <button onclick="setTimerPreset(150)" class="px-2 py-1 text-xs font-bold rounded-lg bg-amber-500/30 hover:bg-amber-500/50 text-amber-200 border border-amber-400/40 transition" title="2 min 30 s">2:30</button>
+          <button onclick="setTimerPreset(180)" class="px-2 py-1 text-xs font-bold rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" title="3 minutės">3:00</button>
+        </div>
+
+        <!-- Laikmačio valdymo mygtukai -->
+        <div class="flex items-center gap-1.5 border-l border-white/15 pl-2">
+          <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center gap-1.5 shadow transition active:scale-95">
+            <i class="fa-solid fa-play"></i>
+            <span class="hidden sm:inline">Paleisti</span>
+          </button>
+          <button onclick="resetTimer()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition active:scale-95" title="Iš naujo">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dešinės pusės veiksmai: QR kodas, Atsakymai, Atsisiųsti HTML -->
+      <div class="flex items-center gap-2">
+        <button onclick="openQrModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center gap-2 shadow transition active:scale-95" title="Rodyti QR kodą mokiniams">
+          <i class="fa-solid fa-qrcode text-base"></i>
+          <span class="hidden sm:inline">QR kodas</span>
+        </button>
+
+        <button onclick="previewStudentMode()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm flex items-center gap-2 shadow transition active:scale-95" title="Peržiūrėti, ką mato mokinys nuskenavęs QR kodą">
+          <i class="fa-solid fa-mobile-screen-button text-base"></i>
+          <span class="hidden xl:inline">Mokinio vaizdas</span>
+        </button>
+
+        <button onclick="goToView('answers')" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-2 shadow transition active:scale-95">
+          <i class="fa-solid fa-trophy"></i>
+          <span class="hidden md:inline">Visi atsakymai</span>
+        </button>
+
+        <button onclick="downloadStandaloneHtml()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 transition active:scale-95" title="Atsisiųsti kaip vieną HTML failą GitHub Pages">
+          <i class="fa-solid fa-download text-emerald-400"></i>
+          <span class="hidden lg:inline">Atsisiųsti HTML</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Uždavinių navigacijos juosta (1–20) -->
+    <div class="bg-slate-950/60 border-t border-white/5 px-3 sm:px-6 py-2">
+      <div class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+        <button onclick="goToView('intro')" id="nav-btn-intro" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-white/10 text-white hover:bg-white/20 transition">
+          <i class="fa-solid fa-house mr-1"></i>Pradžia
+        </button>
+        <div id="task-nav-pills" class="flex items-center gap-1.5">
+          <!-- Sugeneruojama per JS (1–20) -->
+        </div>
+        <button onclick="goToView('answers')" id="nav-btn-answers" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition">
+          <i class="fa-solid fa-list-check mr-1"></i>Lentelė
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pagrindinis turinio langas -->
+  <main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- 1. PRADŽIOS / TITULINIS VAIZDAS SU QR KODU -->
+    <section id="view-intro" class="block">
+      <div class="bg-gradient-to-br from-slate-800/95 via-indigo-950/95 to-slate-900/95 border border-white/15 rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          
+          <!-- Kairė pusė: Pavadinimas ir pradžios mygtukas -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-sm">
+              <i class="fa-solid fa-candy-cane"></i>
+              <span>Šventinis matematikos protmūšis • 10–11 klasėms</span>
+            </div>
+
+            <h1 class="display-font text-4xl sm:text-5xl md:text-6xl font-bold text-white leading-tight">
+              Operacija: <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-400 to-emerald-300">Kalėdų Senelio matematika!</span>
+            </h1>
+
+            <p class="text-lg sm:text-xl text-slate-300 leading-relaxed font-medium">
+              15 originalių, linksmų ir nesikartojančių kalėdinių galvosūkių komandoms arba visai klasei! Kiekvienam uždaviniui skirtos <strong class="text-amber-300">2:00–3:00 min.</strong> su integruotu laikmačiu.
+            </p>
+
+            <!-- Greita statistika / taisyklės -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-2">
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                <div class="display-font text-2xl sm:text-3xl font-bold text-amber-400">15</div>
+                <div class="text-xs sm:text-sm text-slate-300 font-bold mt-1">Unikalių užduočių</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                <div class="display-font text-2xl sm:text-3xl font-bold text-emerald-400">2:30</div>
+                <div class="text-xs sm:text-sm text-slate-300 font-bold mt-1">Min. vienai misijai</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                <div class="display-font text-2xl sm:text-3xl font-bold text-rose-400">10–11</div>
+                <div class="text-xs sm:text-sm text-slate-300 font-bold mt-1">Klasių programa</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <button onclick="startQuiz()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 text-white font-extrabold text-xl shadow-xl shadow-rose-950/50 flex items-center gap-3 transition transform hover:-translate-y-0.5 active:scale-95">
+                <i class="fa-solid fa-rocket"></i>
+                <span>Pradėti 1-ąjį uždavinį!</span>
+              </button>
+
+              <button onclick="downloadStandaloneHtml()" class="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-base flex items-center gap-2 transition active:scale-95">
+                <i class="fa-solid fa-file-arrow-down text-emerald-400 text-lg"></i>
+                <span>Parsisiųsti failą (GitHub Pages)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dešinė pusė: Integruotas QR kodo blokas mokiniams -->
+          <div class="lg:col-span-5">
+            <div class="bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 flex flex-col items-center text-center">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-xs uppercase tracking-wider mb-3">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+                <span>Mokinio prisijungimas per QR</span>
+              </div>
+
+              <h2 class="display-font text-2xl font-bold text-slate-900 mb-1">Nuskenuok QR kodą!</h2>
+              <p class="text-sm text-slate-600 font-semibold mb-4">
+                Nuskenavę mokiniai iškart pateks į <strong>komandos vardo prisijungimo langą</strong> (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">?role=student</code>).
+              </p>
+
+              <!-- QR kodas -->
+              <div id="intro-qr-box" class="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-inner mb-4 flex items-center justify-center min-h-[212px] min-w-[212px]"></div>
+
+              <!-- Nuorodos įvestis -->
+              <div class="w-full space-y-2">
+                <label for="intro-url-input" class="block text-left text-xs font-extrabold uppercase text-slate-500">
+                  Mokinio prisijungimo nuoroda (QR kodui):
+                </label>
+                <div class="flex gap-2">
+                  <input id="intro-url-input" type="url" placeholder="https://vardas.github.io/protmusis/?role=student" oninput="syncQrUrls(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none text-sm font-bold text-slate-800 bg-slate-50" />
+                  <button onclick="copyShareUrl()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shrink-0 transition" title="Kopijuoti nuorodą">
+                    <i class="fa-solid fa-copy"></i>
+                  </button>
+                </div>
+                <p id="copy-feedback" class="text-xs font-bold text-emerald-600 h-4"></p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. UŽDAVINIO VAIZDAS (1–20) -->
+    <section id="view-task" class="hidden">
+      <div id="task-card" class="rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl border-4 transition-colors duration-300 bg-amber-50 text-slate-900 border-amber-300">
+        
+        <!-- Uždavinio viršutinė eilutė -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b-2 border-black/10">
+          <div class="flex items-center gap-3 sm:gap-4">
+            <span id="task-badge" class="display-font w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-rose-600 text-white text-2xl sm:text-3xl font-bold flex items-center justify-center shadow-lg shrink-0">
+              1
+            </span>
+            <div>
+              <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Aktyvus numeris</span>
+              <span id="task-topic" class="block text-xs font-extrabold uppercase tracking-wider text-amber-700"></span>
+              <h2 id="task-title" class="display-font text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                Sunuveris
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-white/80 backdrop-blur px-4 py-2 rounded-2xl border border-black/10 shadow-sm">
+            <i class="fa-regular fa-clock text-rose-600 text-xl"></i>
+            <span id="task-recommended-time" class="font-extrabold text-lg sm:text-xl text-slate-800">Rekomenduojama: 2:30 min.</span>
+          </div>
+        </div>
+
+        <!-- Pagrindinis uždavinio turinys: Tekstas + Teminė iliustracija -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          
+          <!-- Kairė pusė: Sąlyga ir klausimas -->
+          <div class="lg:col-span-7 space-y-6">
+            <p id="task-story" class="text-xl sm:text-2xl md:text-[26px] font-bold text-slate-800 leading-snug">
+              <!-- Sąlygos tekstas -->
+            </p>
+
+            <div class="p-5 sm:p-6 rounded-2xl bg-white/90 border-l-8 border-rose-600 shadow-md">
+              <p id="task-question" class="text-xl sm:text-2xl md:text-[28px] font-extrabold text-rose-700 leading-snug">
+                <!-- Klausimas -->
+              </p>
+            </div>
+
+            <!-- Mygtukas atsakymo parodymui -->
+            <div class="pt-2">
+              <button id="btn-reveal-answer" onclick="toggleTaskAnswer()" class="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-lg flex items-center gap-3 shadow-lg transition active:scale-95">
+                <i id="reveal-icon" class="fa-solid fa-eye text-amber-400"></i>
+                <span id="reveal-btn-text">Rodyti atsakymą</span>
+              </button>
+
+              <!-- Paslėptas atsakymo blokas -->
+              <div id="task-answer-box" class="hidden mt-4 p-5 sm:p-6 rounded-2xl bg-emerald-600 text-white shadow-xl border-2 border-emerald-300 reveal-box">
+                <div class="flex items-start gap-3">
+                  <i class="fa-solid fa-circle-check text-2xl sm:text-3xl text-amber-300 mt-0.5"></i>
+                  <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-100">Teisingas atsakymas:</div>
+                    <div id="task-answer-text" class="display-font text-2xl sm:text-3xl font-bold text-white mt-0.5"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dešinė pusė: Ryški teminė SVG iliustracija / piktograma -->
+          <div class="lg:col-span-5">
+            <div id="task-visual-card" class="rounded-3xl p-6 sm:p-8 bg-white/85 border-2 border-black/10 shadow-xl flex flex-col items-center justify-center text-center min-h-[300px] sm:min-h-[360px]">
+              <div id="task-svg-container" class="w-full max-w-[260px] mx-auto mb-4">
+                <!-- Dinaminis kalėdinis SVG piešinys -->
+              </div>
+              <span id="task-visual-caption" class="inline-block px-4 py-1.5 rounded-full bg-slate-900/5 text-slate-700 font-extrabold text-sm">
+                <!-- Trumpas komentaras -->
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Apatinė navigacija: Ankstesnis / Kitas uždavinys -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mt-10 pt-6 border-t-2 border-black/10">
+          <button id="btn-prev-task" onclick="prevTask()" class="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 border-2 border-slate-300 font-extrabold text-lg flex items-center gap-2 shadow transition active:scale-95">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Ankstesnis</span>
+          </button>
+
+          <div class="text-center font-extrabold text-slate-700 text-base sm:text-lg">
+            Uždavinys <span id="task-counter-current" class="text-rose-600 text-xl">1</span> iš 15
+          </div>
+
+          <button id="btn-next-task" onclick="nextTask()" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-lg flex items-center gap-2 shadow-lg transition active:scale-95">
+            <span id="next-btn-label">Kitas uždavinys</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. BENDRA VISŲ 15 ATSAKYMŲ LENTELĖ -->
+    <section id="view-answers" class="hidden">
+      <div class="bg-white text-slate-900 rounded-3xl p-6 sm:p-10 shadow-2xl border-4 border-amber-400">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b-2 border-slate-200">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider mb-1">
+              Finalinis patikrinimas
+            </span>
+            <h2 class="display-font text-3xl sm:text-4xl font-bold text-slate-900 flex items-center gap-3">
+              <i class="fa-solid fa-trophy text-amber-500"></i>
+              <span>Visų 15 uždavinių atsakymai</span>
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="goToTask(0)" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-sm transition">
+              Grįžti į 1 uždavinį
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border-2 border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-sm sm:text-base">
+                <th class="p-3.5 sm:p-4 font-extrabold w-16 text-center">Nr.</th>
+                <th class="p-3.5 sm:p-4 font-extrabold">Uždavinio pavadinimas</th>
+                <th class="p-3.5 sm:p-4 font-extrabold">Teisingas atsakymas</th>
+                <th class="p-3.5 sm:p-4 font-extrabold text-center w-24">Peržiūra</th>
+              </tr>
+            </thead>
+            <tbody id="answers-table-body" class="divide-y divide-slate-200 text-sm sm:text-base">
+              <!-- Sugeneruojama per JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  </div> <!-- End #teacher-app -->
+
+  <!-- QR KODO IŠŠOKANTIS LANGAS (Modal) -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 relative text-center">
+      <button onclick="closeQrModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark text-xl"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs uppercase mb-2">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>Mokinio prisijungimas</span>
+      </div>
+      <h3 class="display-font text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Nuskenuokite telefonais!</h3>
+      <p class="text-sm text-slate-600 font-semibold mb-4">
+        Šis QR kodas atidaro komandos vardo prisijungimo ekraną mokinio telefone.
+      </p>
+
+      <div id="modal-qr-box" class="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-inner mx-auto mb-4 inline-flex items-center justify-center min-h-[220px] min-w-[220px]"></div>
+
+      <div class="text-left space-y-2">
+        <label for="modal-url-input" class="block text-xs font-extrabold uppercase text-slate-500">Mokinio nuoroda (su ?role=student):</label>
+        <div class="flex gap-2">
+          <input id="modal-url-input" type="url" oninput="syncQrUrls(this.value)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none text-sm font-bold text-slate-800" />
+          <button onclick="copyShareUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shrink-0 transition">
+            Kopijuoti
+          </button>
+        </div>
+        <p id="modal-copy-feedback" class="text-xs font-bold text-emerald-600 h-4 text-center"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pranešimų juosta (Toast vietoje alert) -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3.5 rounded-2xl bg-slate-900 text-white border-2 border-amber-400 shadow-2xl font-bold text-sm sm:text-base flex items-center gap-3">
+    <i class="fa-solid fa-bell text-amber-400 text-xl"></i>
+    <span id="toast-message">Laikas baigėsi!</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. VISŲ 15 UNIKALIŲ KALĖDINIŲ UŽDAVINIŲ DUOMENYS
+    // ==========================================
+    const FESTIVE_LABELS = [
+      "Sunuveris",
+      "Grinčas",
+      "Nykštukas Pilypas",
+      "Kūčių Senelis",
+      "Elnias Rudolfas",
+      "Senis Besmegenis",
+      "Nykštukų brigada",
+      "Kalėdų Senelis",
+      "Katinas Murklys",
+      "Elnias Žaibas",
+      "Snieguolė",
+      "Kaminų Akrobatas",
+      "Slaptasis Senelis",
+      "Alchemikas Grinčas",
+      "Morkos Besmegenis"
+    ];
+
+    const QUIZ_TASKS = [
+      {
+        num: 1,
+        topic: "Geometrinė progresija",
+        title: "Kalėdų Senelio „TikTok“ algoritmas",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-rose-50", border: "border-rose-300", badge: "bg-rose-600", accent: "text-rose-700", accentBorder: "border-rose-600" },
+        story: "Kalėdų Senelis įkėlė vaizdo įrašą, kuriame bando įlįsti į per siaurą kaminą. Pirmąją minutę įrašą peržiūrėjo 3 žmonės, o kiekvieną kitą minutę peržiūrų skaičius patrigubėdavo.",
+        question: "Po kelių minučių nuo įkėlimo bendras peržiūrų skaičius pasiekė lygiai 1092?",
+        answer: "Po 6 minučių",
+        caption: "Kaminas per siauras, o peržiūros auga trigubai!",
+        svgType: "tiktok"
+      },
+      {
+        num: 2,
+        topic: "Lygčių sistema",
+        title: "Grinčo dieta iš nevilties",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-emerald-50", border: "border-emerald-300", badge: "bg-emerald-600", accent: "text-emerald-700", accentBorder: "border-emerald-600" },
+        story: "Grinčas per naktį suvalgė 100 vienetų maisto: raugintų agurkų (po 5 kcal) ir imbierinių sausainių (po 45 kcal). Išmaniosios svarstyklės parodė lygiai 2100 kcal.",
+        question: "Kiek agurkų ir kiek sausainių suvalgė Grinčas?",
+        answer: "60 agurkų ir 40 sausainių",
+        caption: "5 kcal agurkas prieš 45 kcal meduolį!",
+        svgType: "grinch"
+      },
+      {
+        num: 3,
+        topic: "Procentai",
+        title: "Nykštukų „Juodojo penktadienio“ drama",
+        time: "2:00 min.",
+        seconds: 120,
+        theme: { bg: "bg-amber-50", border: "border-amber-300", badge: "bg-amber-600", accent: "text-amber-800", accentBorder: "border-amber-600" },
+        story: "Nykštukas Pilypas parduotuvėje pamatė užrašą „Nuolaida 20%!“, tačiau prieš pat išpardavimą parduotuvė kainą buvo pakėlusi 25%.",
+        question: "Kiek procentų iš tikrųjų pasikeitė pradinė konsolės kaina?",
+        answer: "0% (kaina nepasikeitė)",
+        caption: "Klasikinė nuolaidų apgaulė!",
+        svgType: "sale"
+      },
+      {
+        num: 4,
+        topic: "Tiesinė lygtis",
+        title: "Kūčių stalo paslaptis: silkė prieš aguonpienį",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-sky-50", border: "border-sky-300", badge: "bg-sky-600", accent: "text-sky-700", accentBorder: "border-sky-600" },
+        story: "Jei kiekvienas šeimos narys suvalgytų po 3 gabalėlius silkės, lėkštėje liktų 2 gabalėliai. O jei kiekvienas norėtų suvalgyti po 4, pritrūktų 3 gabalėlių.",
+        question: "Kiek žmonių sėdi prie Kūčių stalo ir kiek silkės gabalėlių yra lėkštėje?",
+        answer: "5 žmonės ir 17 gabalėlių silkės",
+        caption: "Kūčių vakarienės matematika",
+        svgType: "dinner"
+      },
+      {
+        num: 5,
+        topic: "Apskritimo ilgis",
+        title: "Elnio Rudolfo aerodinaminis pilvas",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-pink-50", border: "border-pink-300", badge: "bg-pink-600", accent: "text-pink-700", accentBorder: "border-pink-600" },
+        story: "Dabartinio diržo ilgis yra 120 cm, o Rudolfo pilvo spindulys (laikykime, kad skerspjūvis yra tikslus apskritimas) yra 75/π cm.",
+        question: "Kiek centimetrų nykštukams reikia pailginti diržą, kad jis idealiai apjuostų Rudolfą?",
+        answer: "30 cm",
+        caption: "Per daug meduolių prieš skrydį!",
+        svgType: "rudolf"
+      },
+      {
+        num: 6,
+        topic: "Sudėtiniai procentai",
+        title: "Senio Besmegenio meilės istorija pavasarį",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-cyan-50", border: "border-cyan-300", badge: "bg-cyan-600", accent: "text-cyan-800", accentBorder: "border-cyan-600" },
+        story: "Pradinė Senio Besmegenio masė buvo 80 kg, o kas valandą per romantišką pasimatymą jis netenka 10% savo turimos masės.",
+        question: "Kiek kilogramų Besmegenio liks po 3 valandų?",
+        answer: "58,32 kg",
+        caption: "Meilė tirpdo net ir sniegą!",
+        svgType: "snowman"
+      },
+      {
+        num: 7,
+        topic: "Loginis proporcingumas",
+        title: "Dovanų pakavimo rekordas (su kabliuku)",
+        time: "2:00 min.",
+        seconds: 120,
+        theme: { bg: "bg-violet-50", border: "border-violet-300", badge: "bg-violet-600", accent: "text-violet-700", accentBorder: "border-violet-600" },
+        story: "Dirbtuvėse 5 nykštukai per 5 minutes supakuoja lygiai 5 dovanas.",
+        question: "Kiek nykštukų reikės, kad per 50 minučių būtų supakuota 50 dovanų?",
+        answer: "5 nykštukų",
+        caption: "Atsargiai – užduotis su kabliuku!",
+        svgType: "elves"
+      },
+      {
+        num: 8,
+        topic: "Skaičių savybės ir lygtys",
+        title: "Slaptas Kalėdų Senelio „Wi-Fi“ slaptažodis",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-orange-50", border: "border-orange-300", badge: "bg-orange-600", accent: "text-orange-700", accentBorder: "border-orange-600" },
+        story: "Triženklio „Wi-Fi“ slaptažodžio skaitmenų suma lygi 18. Pirmasis skaitmuo 2 kartus didesnis už paskutinį, o vidurinysis lygus pirmojo ir paskutinio skaitmenų sumai.",
+        question: "Koks yra „Wi-Fi“ slaptažodis?",
+        answer: "693",
+        caption: "Slaptas Šiaurės ašigalio internetas",
+        svgType: "wifi"
+      },
+      {
+        num: 9,
+        topic: "Darbo našumas",
+        title: "Eglutės žaisliukų karas tarp katino ir šuns",
+        time: "2:00 min.",
+        seconds: 120,
+        theme: { bg: "bg-teal-50", border: "border-teal-300", badge: "bg-teal-600", accent: "text-teal-800", accentBorder: "border-teal-600" },
+        story: "Katinas Murklys visą eglutę nupuoštų per 6 valandas, o šuo Reksas – per 3 valandas.",
+        question: "Per kiek valandų jie paliks eglutę visiškai pliką, jei darbuosis kartu?",
+        answer: "Per 2 valandas",
+        caption: "Komandinis darbas prieš eglutę!",
+        svgType: "pets"
+      },
+      {
+        num: 10,
+        topic: "Vidutinis greitis",
+        title: "Kalėdų Senelio rogių greičio matuoklis",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-fuchsia-50", border: "border-fuchsia-300", badge: "bg-fuchsia-600", accent: "text-fuchsia-700", accentBorder: "border-fuchsia-600" },
+        story: "Pirmąją pusę kelio (pagal atstumą) rogės skrido 100 km/h greičiu, o antrąją pusę – 150 km/h greičiu.",
+        question: "Koks buvo vidutinis rogių greitis visame kelyje?",
+        answer: "120 km/h",
+        caption: "Greičio matuoklis virš Vilniaus!",
+        svgType: "radar"
+      },
+      {
+        num: 11,
+        topic: "Kvadratinė funkcija",
+        title: "Snieguolės grožio miego formulė",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-purple-50", border: "border-purple-300", badge: "bg-purple-600", accent: "text-purple-700", accentBorder: "border-purple-600" },
+        story: "Snieguolės energijos lygis priklauso nuo miego valandų skaičiaus x pagal funkciją E(x) = −2x² + 32x − 98.",
+        question: "Kiek valandų ji turi miegoti maksimaliam žvalumui ir koks bus didžiausias energijos lygis?",
+        answer: "8 valandas; energijos lygis – 30",
+        caption: "Parabolės viršūnė saldžiam miegui",
+        svgType: "sleep"
+      },
+      {
+        num: 12,
+        topic: "Aritmetinė progresija",
+        title: "Kalėdų Senelio kaminų šuoliai su „Parkour“",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-blue-50", border: "border-blue-300", badge: "bg-blue-600", accent: "text-blue-700", accentBorder: "border-blue-600" },
+        story: "Pirmasis kaminas yra 1,2 m aukščio, o kiekvienas kitas – 15 cm aukštesnis už ankstesnį.",
+        question: "Kelintasis kaminas bus lygiai 3 m aukščio?",
+        answer: "13-asis kaminas",
+        caption: "Akrobatinis šuolis per stogus!",
+        svgType: "parkour"
+      },
+      {
+        num: 13,
+        topic: "Kvadratinė lygtis",
+        title: "Nykštukų „Secret Santa“ loterijos mįslė",
+        time: "2:30 min.",
+        seconds: 150,
+        theme: { bg: "bg-rose-50", border: "border-rose-300", badge: "bg-rose-600", accent: "text-rose-700", accentBorder: "border-rose-600" },
+        story: "Šventiniame vakarėlyje kiekvienas nykštukas padovanojo po vieną dovaną kiekvienam kitam kolegai. Iš viso po eglute atsidūrė lygiai 132 dovanos.",
+        question: "Kiek nykštukų dalyvavo vakarėlyje?",
+        answer: "12 nykštukų",
+        caption: "Slaptojo Kalėdų Senelio matematika",
+        svgType: "secretsanta"
+      },
+      {
+        num: 14,
+        topic: "Mišiniai ir procentai",
+        title: "Grinčo slaptas eliksyrų virimas",
+        time: "3:00 min.",
+        seconds: 180,
+        theme: { bg: "bg-lime-50", border: "border-lime-300", badge: "bg-lime-600", accent: "text-lime-800", accentBorder: "border-lime-600" },
+        story: "Grinčas sumaišo 6 l citrinų sulčių (20% rūgštingumas) ir 4 l acto (5% rūgštingumas).",
+        question: "Koks yra gauto kokteilio rūgštingumas procentais?",
+        answer: "14%",
+        caption: "Rūgščiausias eliksyras kalnuose!",
+        svgType: "potion"
+      },
+      {
+        num: 15,
+        topic: "Trigonometrija stačiajame trikampyje",
+        title: "Sniego senio nosies trigonometrija",
+        time: "2:00 min.",
+        seconds: 120,
+        theme: { bg: "bg-indigo-50", border: "border-indigo-300", badge: "bg-indigo-600", accent: "text-indigo-700", accentBorder: "border-indigo-600" },
+        story: "Nykštukai įsmeigė Sniego seniui morką, kuri nuo sniego paviršiaus kyla 30° kampu į viršų. Morkos ilgis yra 24 cm.",
+        question: "Kokiame aukštyje (centimetrais) nuo horizontalios linijos ties morkos pagrindu yra jos galiukas?",
+        answer: "12 cm",
+        caption: "Statinis prieš 30° kampą!",
+        svgType: "carrot"
+      }
+    ];
+
+    // ==========================================
+    // 2. TEMINIAI KALĖDINIAI SVG PIEŠINIAI
+    // ==========================================
+    function getTaskSvg(type) {
+      const svgs = {
+        tiktok: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="20" y="130" width="180" height="75" rx="12" fill="#b91c1c"/>
+          <rect x="12" y="120" width="196" height="20" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
+          <circle cx="110" cy="82" r="34" fill="#fed7aa"/>
+          <path d="M76 75 Q110 25 144 75 Z" fill="#dc2626"/>
+          <circle cx="146" cy="72" r="10" fill="#ffffff"/>
+          <path d="M82 92 Q110 130 138 92 Z" fill="#ffffff"/>
+          <circle cx="98" cy="78" r="4" fill="#1e293b"/>
+          <circle cx="122" cy="78" r="4" fill="#1e293b"/>
+          <rect x="148" y="34" width="44" height="70" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <text x="170" y="75" text-anchor="middle" fill="#38bdf8" font-size="22" font-weight="bold">×3</text>
+        </svg>`,
+        grinch: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <circle cx="110" cy="110" r="85" fill="#dcfce7"/>
+          <ellipse cx="75" cy="115" rx="22" ry="52" transform="rotate(-18 75 115)" fill="#16a34a" stroke="#14532d" stroke-width="4"/>
+          <circle cx="70" cy="95" r="3" fill="#14532d"/><circle cx="80" cy="120" r="3" fill="#14532d"/>
+          <circle cx="145" cy="115" r="40" fill="#b45309" stroke="#78350f" stroke-width="4"/>
+          <circle cx="135" cy="105" r="5" fill="#ef4444"/><circle cx="155" cy="105" r="5" fill="#22c55e"/>
+          <path d="M132 128 Q145 138 158 128" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <text x="110" y="42" text-anchor="middle" fill="#15803d" font-size="20" font-weight="900">2100 kcal!</text>
+        </svg>`,
+        sale: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="25" y="45" width="170" height="60" rx="16" fill="#dc2626"/>
+          <text x="110" y="83" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="900">+25% KAINA</text>
+          <path d="M110 112 L110 132" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+          <rect x="25" y="138" width="170" height="60" rx="16" fill="#059669"/>
+          <text x="110" y="176" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="900">−20% AKCIJA</text>
+        </svg>`,
+        dinner: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <ellipse cx="110" cy="135" rx="85" ry="42" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+          <ellipse cx="110" cy="130" rx="65" ry="28" fill="#ffffff"/>
+          <path d="M70 130 Q95 112 120 130 Q95 148 70 130 Z" fill="#38bdf8"/>
+          <polygon points="120,130 136,118 136,142" fill="#0284c7"/>
+          <circle cx="84" cy="126" r="3" fill="#0f172a"/>
+          <text x="110" y="65" text-anchor="middle" fill="#0369a1" font-size="24" font-weight="900">KŪČIŲ STALAS</text>
+        </svg>`,
+        rudolf: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <circle cx="110" cy="120" r="68" fill="#d97706"/>
+          <circle cx="110" cy="125" r="46" fill="#fef3c7"/>
+          <rect x="40" y="112" width="140" height="18" rx="6" fill="#1e293b"/>
+          <rect x="92" y="106" width="36" height="30" rx="6" fill="none" stroke="#facc15" stroke-width="6"/>
+          <circle cx="110" cy="45" r="22" fill="#b45309"/>
+          <circle cx="110" cy="50" r="9" fill="#ef4444"/>
+          <text x="110" y="208" text-anchor="middle" fill="#be185d" font-size="18" font-weight="900">R = 75/π cm</text>
+        </svg>`,
+        snowman: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <circle cx="110" cy="150" r="46" fill="#ffffff" stroke="#bae6fd" stroke-width="4"/>
+          <circle cx="110" cy="86" r="32" fill="#ffffff" stroke="#bae6fd" stroke-width="4"/>
+          <polygon points="110,86 146,92 110,98" fill="#f97316"/>
+          <circle cx="100" cy="78" r="4" fill="#0f172a"/><circle cx="120" cy="78" r="4" fill="#0f172a"/>
+          <path d="M165 45 C165 35 180 35 180 48 C180 60 165 70 165 70 C165 70 150 60 150 48 C150 35 165 35 165 45 Z" fill="#f43f5e"/>
+          <text x="65" y="45" fill="#0284c7" font-size="20" font-weight="900">80 kg</text>
+        </svg>`,
+        elves: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="45" y="95" width="130" height="90" rx="14" fill="#ef4444"/>
+          <rect x="98" y="95" width="24" height="90" fill="#facc15"/>
+          <rect x="45" y="128" width="130" height="22" fill="#facc15"/>
+          <path d="M110 95 C80 65 65 95 110 95 C155 95 140 65 110 95 Z" fill="#facc15"/>
+          <text x="110" y="46" text-anchor="middle" fill="#6d28d9" font-size="22" font-weight="900">5 → 5 → 5</text>
+        </svg>`,
+        wifi: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <path d="M40 95 Q110 35 180 95" fill="none" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+          <path d="M65 122 Q110 80 155 122" fill="none" stroke="#f97316" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="110" cy="148" r="12" fill="#c2410c"/>
+          <rect x="45" y="172" width="130" height="34" rx="10" fill="#1e293b"/>
+          <text x="110" y="195" text-anchor="middle" fill="#facc15" font-size="20" font-weight="900">KODAS: ???</text>
+        </svg>`,
+        pets: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <polygon points="110,20 45,175 175,175" fill="#15803d"/>
+          <rect x="96" y="175" width="28" height="28" fill="#78350f"/>
+          <circle cx="90" cy="95" r="11" fill="#ef4444"/>
+          <circle cx="132" cy="130" r="11" fill="#facc15"/>
+          <circle cx="80" cy="148" r="11" fill="#38bdf8"/>
+          <text x="110" y="215" text-anchor="middle" fill="#0f766e" font-size="18" font-weight="900">6 val. + 3 val.</text>
+        </svg>`,
+        radar: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="55" y="30" width="110" height="145" rx="18" fill="#1e293b" stroke="#64748b" stroke-width="5"/>
+          <circle cx="110" cy="78" r="26" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+          <circle cx="110" cy="78" r="10" fill="#38bdf8"/>
+          <rect x="75" y="120" width="70" height="34" rx="8" fill="#dc2626"/>
+          <text x="110" y="143" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900">100 / 150</text>
+        </svg>`,
+        sleep: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <path d="M135 40 A65 65 0 1 0 180 145 A52 52 0 1 1 135 40 Z" fill="#facc15" stroke="#eab308" stroke-width="3"/>
+          <text x="65" y="75" fill="#7e22ce" font-size="28" font-weight="900">Z</text>
+          <text x="90" y="55" fill="#7e22ce" font-size="22" font-weight="900">z</text>
+          <text x="110" y="198" text-anchor="middle" fill="#6b21a8" font-size="18" font-weight="900">E(x) max = ?</text>
+        </svg>`,
+        parkour: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="25" y="145" width="42" height="55" fill="#b91c1c"/>
+          <rect x="88" y="110" width="42" height="90" fill="#dc2626"/>
+          <rect x="152" y="65" width="42" height="135" fill="#ef4444"/>
+          <path d="M45 130 Q105 40 172 52" fill="none" stroke="#0284c7" stroke-width="5" stroke-dasharray="8 6"/>
+          <text x="110" y="34" text-anchor="middle" fill="#0369a1" font-size="20" font-weight="900">1,2 m → 3,0 m</text>
+        </svg>`,
+        secretsanta: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <circle cx="70" cy="80" r="24" fill="#dc2626"/>
+          <circle cx="150" cy="80" r="24" fill="#059669"/>
+          <circle cx="110" cy="145" r="24" fill="#d97706"/>
+          <path d="M95 80 L125 80 M82 102 L98 125 M138 102 L122 125" stroke="#1e293b" stroke-width="4"/>
+          <text x="110" y="35" text-anchor="middle" fill="#be123c" font-size="22" font-weight="900">132 dovanos!</text>
+        </svg>`,
+        potion: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <path d="M85 45 L135 45 L135 75 L170 165 A18 18 0 0 1 153 190 L67 190 A18 18 0 0 1 50 165 L85 75 Z" fill="#bef264" stroke="#3f6212" stroke-width="5"/>
+          <circle cx="100" cy="140" r="8" fill="#ffffff" opacity="0.7"/>
+          <circle cx="125" cy="160" r="11" fill="#ffffff" opacity="0.7"/>
+          <text x="110" y="122" text-anchor="middle" fill="#365314" font-size="22" font-weight="900">6 l + 4 l</text>
+        </svg>`,
+        social: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="45" y="25" width="130" height="170" rx="22" fill="#0f172a" stroke="#f59e0b" stroke-width="5"/>
+          <path d="M110 75 C92 55 70 75 110 112 C150 75 128 55 110 75 Z" fill="#f43f5e"/>
+          <text x="110" y="148" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900">4000 vs 1000</text>
+          <text x="110" y="172" text-anchor="middle" fill="#38bdf8" font-size="15" font-weight="bold">+150 / +300</text>
+        </svg>`,
+        kuciukai: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <path d="M35 115 A75 65 0 0 0 185 115 Z" fill="#2563eb"/>
+          <circle cx="75" cy="105" r="14" fill="#d97706"/><circle cx="105" cy="100" r="14" fill="#b45309"/>
+          <circle cx="135" cy="105" r="14" fill="#d97706"/><circle cx="92" cy="84" r="13" fill="#f59e0b"/>
+          <circle cx="122" cy="84" r="13" fill="#d97706"/>
+          <text x="110" y="52" text-anchor="middle" fill="#c2410C" font-size="20" font-weight="900">12 min. + 20 min.</text>
+        </svg>`,
+        tablecloth: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <rect x="30" y="55" width="160" height="110" rx="8" fill="#dc2626" stroke="#facc15" stroke-width="8"/>
+          <line x1="34" y1="161" x2="186" y2="59" stroke="#ffffff" stroke-width="4" stroke-dasharray="8 6"/>
+          <text x="110" y="105" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900">d = 2,5 m</text>
+          <text x="110" y="198" text-anchor="middle" fill="#b91c1c" font-size="18" font-weight="900">a = 1,5 m</text>
+        </svg>`,
+        cookies: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <circle cx="110" cy="62" r="24" fill="#b45309"/>
+          <rect x="82" y="88" width="56" height="65" rx="20" fill="#b45309"/>
+          <circle cx="102" cy="58" r="3" fill="#fff"/><circle cx="118" cy="58" r="3" fill="#fff"/>
+          <circle cx="110" cy="108" r="4" fill="#ef4444"/><circle cx="110" cy="126" r="4" fill="#22c55e"/>
+          <text x="110" y="190" text-anchor="middle" fill="#0369a1" font-size="18" font-weight="900">80 / 120 kcal</text>
+        </svg>`,
+        carrot: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <line x1="35" y1="165" x2="185" y2="165" stroke="#64748b" stroke-width="4"/>
+          <polygon points="45,165 175,90 175,165" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
+          <polygon points="45,165 175,90 55,142" fill="#f97316"/>
+          <text x="105" y="152" fill="#4338ca" font-size="18" font-weight="900">30°</text>
+          <text x="105" y="112" transform="rotate(-30 105 112)" fill="#c2410c" font-size="17" font-weight="900">24 cm</text>
+        </svg>`,
+        braking: `<svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-md">
+          <path d="M30 155 L190 155" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <path d="M45 140 Q105 155 165 140" fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round"/>
+          <rect x="65" y="95" width="85" height="40" rx="10" fill="#b91c1c"/>
+          <text x="108" y="65" text-anchor="middle" fill="#047857" font-size="20" font-weight="900">18 → 15 → 12...</text>
+        </svg>`
+      };
+      return svgs[type] || svgs.tiktok;
+    }
+
+    // ==========================================
+    // 3. PROGRAMĖLĖS BŪSENA IR NAVIGACIJA
+    // ==========================================
+    let currentTaskIndex = 0;
+    let isAnswerRevealed = false;
+
+    // Laikmačio kintamieji
+    let timerSecondsLeft = 150;
+    let timerDefaultSeconds = 150;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    // QR kodo instancijos
+    let introQrInstance = null;
+    let modalQrInstance = null;
+
+    function createSnowflakes() {
+      const container = document.getElementById("snow-container");
+      if (!container) return;
+      container.innerHTML = "";
+      const symbols = ["❄", "❅", "❆", "•"];
+      for (let i = 0; i < 28; i++) {
+        const flake = document.createElement("div");
+        flake.className = "snowflake";
+        flake.textContent = symbols[i % symbols.length];
+        flake.style.left = `${Math.random() * 100}vw`;
+        flake.style.fontSize = `${12 + Math.random() * 14}px`;
+        flake.style.animationDuration = `${8 + Math.random() * 12}s`;
+        flake.style.animationDelay = `${-Math.random() * 15}s`;
+        container.appendChild(flake);
+      }
+    }
+
+    function initApp() {
+      createSnowflakes();
+      renderNavPills();
+      renderAnswersTable();
+      initQrCodes();
+
+      // Patikriname, ar puslapis atidarytas nuskenavus QR kodą (?role=student)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("role") === "student") {
+        activateStudentMode(false);
+      } else {
+        document.getElementById("teacher-app").classList.remove("hidden");
+        document.getElementById("student-app").classList.add("hidden");
+      }
+    }
+
+    // Navigacijos mygtukai (1–20)
+    function renderNavPills() {
+      const container = document.getElementById("task-nav-pills");
+      container.innerHTML = QUIZ_TASKS.map((t, idx) => `
+        <button onclick="goToTask(${idx})" id="pill-${idx}"
+          class="w-8 h-8 rounded-xl text-xs font-extrabold flex items-center justify-center bg-white/10 text-slate-200 hover:bg-white/25 transition shrink-0">
+          ${t.num}
+        </button>
+      `).join("");
+    }
+
+    function updateNavHighlights(activeView) {
+      document.querySelectorAll("#task-nav-pills button").forEach((btn, idx) => {
+        if (activeView === "task" && idx === currentTaskIndex) {
+          btn.className = "w-8 h-8 rounded-xl text-xs font-extrabold flex items-center justify-center bg-amber-400 text-slate-950 scale-110 shadow transition shrink-0";
+        } else {
+          btn.className = "w-8 h-8 rounded-xl text-xs font-extrabold flex items-center justify-center bg-white/10 text-slate-200 hover:bg-white/25 transition shrink-0";
+        }
+      });
+    }
+
+    function goToView(viewName) {
+      document.getElementById("view-intro").classList.add("hidden");
+      document.getElementById("view-task").classList.add("hidden");
+      document.getElementById("view-answers").classList.add("hidden");
+
+      document.getElementById(`view-${viewName}`).classList.remove("hidden");
+      updateNavHighlights(viewName);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startQuiz() {
+      goToTask(0);
+    }
+
+    function goToTask(index) {
+      if (index < 0) index = 0;
+      if (index >= QUIZ_TASKS.length) {
+        goToView("answers");
+        return;
+      }
+
+      currentTaskIndex = index;
+      const task = QUIZ_TASKS[index];
+      isAnswerRevealed = false;
+
+      // Kortelės spalvų tema
+      const card = document.getElementById("task-card");
+      card.className = `rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl border-4 transition-colors duration-300 text-slate-900 ${task.theme.bg} ${task.theme.border}`;
+
+      const badge = document.getElementById("task-badge");
+      badge.className = `display-font w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-white text-2xl sm:text-3xl font-bold flex items-center justify-center shadow-lg shrink-0 ${task.theme.badge}`;
+      badge.textContent = task.num;
+
+      const topicEl = document.getElementById("task-topic");
+      if (topicEl) topicEl.textContent = task.topic;
+      const titleEl = document.getElementById("task-title");
+      if (titleEl) titleEl.textContent = task.title;
+      document.getElementById("task-recommended-time").textContent = `Laikas: ${task.time}`;
+
+      document.getElementById("task-story").textContent = task.story;
+
+      const qBox = document.getElementById("task-question").parentElement;
+      qBox.className = `p-5 sm:p-6 rounded-2xl bg-white/95 border-l-8 shadow-md ${task.theme.accentBorder}`;
+      const qText = document.getElementById("task-question");
+      qText.className = `text-xl sm:text-2xl md:text-[28px] font-extrabold leading-snug ${task.theme.accent}`;
+      qText.textContent = task.question;
+
+      // Atsakymo paruošimas (paslėptas, tik galutinis atsakymas)
+      document.getElementById("task-answer-box").classList.add("hidden");
+      document.getElementById("reveal-btn-text").textContent = "Rodyti atsakymą";
+      document.getElementById("reveal-icon").className = "fa-solid fa-eye text-amber-400";
+      document.getElementById("task-answer-text").textContent = task.answer;
+
+      // Iliustracija
+      document.getElementById("task-svg-container").innerHTML = getTaskSvg(task.svgType);
+      document.getElementById("task-visual-caption").textContent = task.caption;
+
+      // Apatinė navigacija
+      document.getElementById("task-counter-current").textContent = task.num;
+      document.getElementById("btn-prev-task").disabled = index === 0;
+      document.getElementById("btn-prev-task").style.opacity = index === 0 ? "0.4" : "1";
+      document.getElementById("next-btn-label").textContent = index === QUIZ_TASKS.length - 1 ? "Visi atsakymai" : "Kitas uždavinys";
+
+      // Automatiškai pritaikyti rekomenduojamą laikmatį, jei jis sustabdytas
+      if (!isTimerRunning) {
+        setTimerPreset(task.seconds);
+      }
+
+      goToView("task");
+    }
+
+    function prevTask() {
+      if (currentTaskIndex > 0) goToTask(currentTaskIndex - 1);
+    }
+
+    function nextTask() {
+      goToTask(currentTaskIndex + 1);
+    }
+
+    function toggleTaskAnswer() {
+      isAnswerRevealed = !isAnswerRevealed;
+      const box = document.getElementById("task-answer-box");
+      const btnText = document.getElementById("reveal-btn-text");
+      const icon = document.getElementById("reveal-icon");
+
+      if (isAnswerRevealed) {
+        box.classList.remove("hidden");
+        btnText.textContent = "Slėpti atsakymą";
+        icon.className = "fa-solid fa-eye-slash text-amber-400";
+      } else {
+        box.classList.add("hidden");
+        btnText.textContent = "Rodyti atsakymą";
+        icon.className = "fa-solid fa-eye text-amber-400";
+      }
+    }
+
+    // ==========================================
+    // 4. VISŲ 15 ATSAKYMŲ LENTELĖ
+    // ==========================================
+    function renderAnswersTable() {
+      const tbody = document.getElementById("answers-table-body");
+      tbody.innerHTML = QUIZ_TASKS.map((t, idx) => `
+        <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} hover:bg-amber-50/70 transition">
+          <td class="p-3.5 sm:p-4 font-extrabold text-center text-rose-600">${t.num}</td>
+          <td class="p-3.5 sm:p-4 font-bold text-slate-900">${t.title}</td>
+          <td class="p-3.5 sm:p-4 font-extrabold text-emerald-700">${t.answer}</td>
+          <td class="p-3.5 sm:p-4 text-center">
+            <button onclick="goToTask(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition">
+              Atverti
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // ==========================================
+    // 5. INTERAKTYVUS LAIKMATIS + GARSAS
+    // ==========================================
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById("timer-display");
+      const widget = document.getElementById("timer-widget");
+      display.textContent = formatTime(timerSecondsLeft);
+
+      if (timerSecondsLeft <= 15 && timerSecondsLeft > 0 && isTimerRunning) {
+        widget.classList.add("timer-urgent");
+      } else {
+        widget.classList.remove("timer-urgent");
+      }
+    }
+
+    function setTimerPreset(seconds) {
+      pauseTimer();
+      timerDefaultSeconds = seconds;
+      timerSecondsLeft = seconds;
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (timerSecondsLeft <= 0) {
+        timerSecondsLeft = timerDefaultSeconds;
+      }
+      isTimerRunning = true;
+      const btn = document.getElementById("btn-timer-toggle");
+      btn.className = "px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-1.5 shadow transition active:scale-95";
+      btn.innerHTML = `<i class="fa-solid fa-pause"></i><span class="hidden sm:inline">Stabdyti</span>`;
+
+      timerInterval = setInterval(() => {
+        if (timerSecondsLeft > 0) {
+          timerSecondsLeft--;
+          updateTimerUI();
+        } else {
+          pauseTimer();
+          playFinishChime();
+          showToast("Laikas baigėsi! Pats metas pasitikrinti atsakymą!");
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isTimerRunning = false;
+      clearInterval(timerInterval);
+      const widget = document.getElementById("timer-widget");
+      widget.classList.remove("timer-urgent");
+      const btn = document.getElementById("btn-timer-toggle");
+      btn.className = "px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center gap-1.5 shadow transition active:scale-95";
+      btn.innerHTML = `<i class="fa-solid fa-play"></i><span class="hidden sm:inline">Paleisti</span>`;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timerSecondsLeft = timerDefaultSeconds;
+      updateTimerUI();
+    }
+
+    function playFinishChime() {
+      try {
+        if (typeof Tone !== "undefined") {
+          Tone.start();
+          const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          const now = Tone.now();
+          synth.triggerAttackRelease("E5", "8n", now);
+          synth.triggerAttackRelease("G5", "8n", now + 0.18);
+          synth.triggerAttackRelease("C6", "2n", now + 0.36);
+        }
+      } catch (e) {
+        console.warn("Garso signalas nepaleistas:", e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast-banner");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 4500);
+    }
+
+    // ==========================================
+    // 6. QR KODO GENERATORIUS IR NUORODOS VALDYMAS
+    // ==========================================
+    function buildStudentUrl(baseUrl) {
+      try {
+        const u = new URL(baseUrl);
+        u.searchParams.set("role", "student");
+        return u.toString();
+      } catch (e) {
+        if (!baseUrl) return "https://ilgelio10-sketch.github.io/protmusis/?role=student";
+        return baseUrl.includes("?")
+          ? (baseUrl.includes("role=student") ? baseUrl : baseUrl + "&role=student")
+          : baseUrl + "?role=student";
+      }
+    }
+
+    function getDefaultShareUrl() {
+      const current = window.location.href;
+      if (current.startsWith("http://") || current.startsWith("https://")) {
+        return buildStudentUrl(current);
+      }
+      return "https://ilgelio10-sketch.github.io/protmusis/?role=student";
+    }
+
+    function initQrCodes() {
+      const initialUrl = getDefaultShareUrl();
+      const introInput = document.getElementById("intro-url-input");
+      const modalInput = document.getElementById("modal-url-input");
+      if (introInput) introInput.value = initialUrl;
+      if (modalInput) modalInput.value = initialUrl;
+      renderQrInto("intro-qr-box", initialUrl, 180);
+      renderQrInto("modal-qr-box", initialUrl, 200);
+    }
+
+    function renderQrInto(containerId, text, size) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      const cleanUrl = buildStudentUrl(text.trim());
+      try {
+        if (typeof QRCode !== "undefined") {
+          new QRCode(el, {
+            text: cleanUrl,
+            width: size,
+            height: size,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          el.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(cleanUrl)}" alt="QR kodas" width="${size}" height="${size}" class="rounded-lg" />`;
+        }
+      } catch (e) {
+        el.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(cleanUrl)}" alt="QR kodas" width="${size}" height="${size}" class="rounded-lg" />`;
+      }
+    }
+
+    function syncQrUrls(newUrl) {
+      const studentUrl = buildStudentUrl(newUrl.trim());
+      document.getElementById("intro-url-input").value = newUrl;
+      document.getElementById("modal-url-input").value = newUrl;
+      renderQrInto("intro-qr-box", studentUrl, 180);
+      renderQrInto("modal-qr-box", studentUrl, 200);
+    }
+
+    function openQrModal() {
+      document.getElementById("qr-modal").classList.remove("hidden");
+    }
+
+    function closeQrModal() {
+      document.getElementById("qr-modal").classList.add("hidden");
+    }
+
+    function copyShareUrl() {
+      const input = document.getElementById("intro-url-input");
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand("copy");
+        document.getElementById("copy-feedback").textContent = "Nuoroda nukopijuota!";
+        document.getElementById("modal-copy-feedback").textContent = "Nuoroda nukopijuota!";
+        setTimeout(() => {
+          document.getElementById("copy-feedback").textContent = "";
+          document.getElementById("modal-copy-feedback").textContent = "";
+        }, 2500);
+      } catch (err) {
+        showToast("Pažymėkite ir nukopijuokite nuorodą rankiniu būdu.");
+      }
+    }
+
+    // ==========================================
+    // 7. MOKINIO REŽIMO LOGIKA (QR PRISIJUNGIMAS)
+    // ==========================================
+    const STORAGE_KEY = "kaledu_protmusis_15_student_v1";
+    let studentState = {
+      teamName: "",
+      className: "",
+      currentTaskIdx: 0,
+      answers: {},
+      unlocked: false
+    };
+
+    function loadStudentState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            studentState = { ...studentState, ...parsed };
+          }
+        }
+      } catch (e) {
+        console.warn("Nepavyko nuskaityti išsaugotų duomenų:", e);
+      }
+    }
+
+    function persistStudentState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(studentState));
+      } catch (e) {
+        console.warn("Nepavyko išsaugoti:", e);
+      }
+    }
+
+    function previewStudentMode() {
+      activateStudentMode(true);
+    }
+
+    function switchToTeacherMode() {
+      document.getElementById("student-app").classList.add("hidden");
+      document.getElementById("teacher-app").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function activateStudentMode(isTeacherPreview) {
+      document.getElementById("teacher-app").classList.add("hidden");
+      document.getElementById("student-app").classList.remove("hidden");
+
+      const backBtn = document.getElementById("btn-back-to-teacher");
+      if (isTeacherPreview) {
+        backBtn.classList.remove("hidden");
+      } else {
+        backBtn.classList.add("hidden");
+      }
+
+      loadStudentState();
+      // Nuskenavus QR kodą (?role=student) visada pradedame nuo registracijos / prisijungimo lango,
+      // kad mokinys nepatektų tiesiai į uždavinių / atsakymų ekraną.
+      if (!isTeacherPreview) {
+        studentState.teamName = "";
+        studentState.className = "";
+        persistStudentState();
+        document.getElementById("student-team-input").value = "";
+        document.getElementById("student-class-input").value = "";
+        showStudentLoginView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (studentState.teamName) {
+        showStudentPlayView();
+      } else {
+        showStudentLoginView();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showStudentLoginView() {
+      document.getElementById("student-login-view").classList.remove("hidden");
+      document.getElementById("student-play-view").classList.add("hidden");
+      document.getElementById("student-summary-view").classList.add("hidden");
+      document.getElementById("student-progress-badge").classList.add("hidden");
+      document.getElementById("btn-student-logout").classList.add("hidden");
+      document.getElementById("student-header-team").textContent = "Mokinio prisijungimas";
+    }
+
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      const teamInput = document.getElementById("student-team-input").value.trim();
+      const classInput = document.getElementById("student-class-input").value.trim();
+      if (!teamInput) return;
+
+      studentState.teamName = teamInput;
+      studentState.className = classInput;
+      persistStudentState();
+      showStudentPlayView();
+    }
+
+    function logoutStudent() {
+      studentState.teamName = "";
+      studentState.className = "";
+      persistStudentState();
+      document.getElementById("student-team-input").value = "";
+      showStudentLoginView();
+    }
+
+    function showStudentPlayView() {
+      document.getElementById("student-login-view").classList.add("hidden");
+      document.getElementById("student-summary-view").classList.add("hidden");
+      document.getElementById("student-play-view").classList.remove("hidden");
+      document.getElementById("student-progress-badge").classList.remove("hidden");
+      document.getElementById("btn-student-logout").classList.remove("hidden");
+
+      const label = studentState.className
+        ? `${studentState.teamName} (${studentState.className})`
+        : studentState.teamName;
+      document.getElementById("student-header-team").textContent = label;
+
+      renderStudentTask(studentState.currentTaskIdx || 0);
+    }
+
+    function updateStudentProgressUI() {
+      const answeredCount = Object.values(studentState.answers).filter(v => v && v.trim() !== "").length;
+      document.getElementById("student-progress-badge").textContent = `${answeredCount} / 15`;
+
+      const grid = document.getElementById("student-pills-grid");
+      grid.innerHTML = QUIZ_TASKS.map((t, idx) => {
+        const isCurrent = idx === studentState.currentTaskIdx;
+        const hasAns = studentState.answers[t.num] && studentState.answers[t.num].trim() !== "";
+        let cls = "h-8 rounded-lg text-xs font-extrabold flex items-center justify-center transition ";
+        if (isCurrent) {
+          cls += "bg-amber-400 text-slate-950 ring-2 ring-white scale-105";
+        } else if (hasAns) {
+          cls += "bg-emerald-500 text-slate-950";
+        } else {
+          cls += "bg-white/10 text-slate-300 hover:bg-white/20";
+        }
+        return `<button type="button" onclick="renderStudentTask(${idx})" class="${cls}">${t.num}</button>`;
+      }).join("");
+    }
+
+    function renderStudentTask(index) {
+      if (index < 0) index = 0;
+      if (index >= QUIZ_TASKS.length) {
+        openStudentSummary();
+        return;
+      }
+
+      studentState.currentTaskIdx = index;
+      persistStudentState();
+
+      const task = QUIZ_TASKS[index];
+      const card = document.getElementById("student-task-card");
+      card.className = `rounded-3xl p-5 sm:p-7 border-4 shadow-2xl space-y-5 text-slate-900 ${task.theme.bg} ${task.theme.border}`;
+
+      const numBadge = document.getElementById("student-task-num");
+      numBadge.className = `display-font w-12 h-12 rounded-2xl text-white text-2xl font-bold flex items-center justify-center shadow ${task.theme.badge}`;
+      numBadge.textContent = task.num;
+
+      document.getElementById("student-task-title").textContent = FESTIVE_LABELS[index] || "Sunuveris";
+
+      const ansInput = document.getElementById("student-answer-input");
+      ansInput.value = studentState.answers[task.num] || "";
+      document.getElementById("student-save-status").textContent = ansInput.value
+        ? "Atsakymas išsaugotas."
+        : "";
+
+      document.getElementById("btn-student-prev").disabled = index === 0;
+      document.getElementById("btn-student-prev").style.opacity = index === 0 ? "0.4" : "1";
+
+      updateStudentProgressUI();
+    }
+
+    function saveStudentAnswer() {
+      const task = QUIZ_TASKS[studentState.currentTaskIdx];
+      const val = document.getElementById("student-answer-input").value.trim();
+      studentState.answers[task.num] = val;
+      persistStudentState();
+
+      const status = document.getElementById("student-save-status");
+      status.textContent = val ? "✔ Atsakymas sėkmingai išsaugotas!" : "Atsakymas išvalytas.";
+      updateStudentProgressUI();
+    }
+
+    function studentPrevTask() {
+      saveStudentAnswerSilently();
+      if (studentState.currentTaskIdx > 0) {
+        renderStudentTask(studentState.currentTaskIdx - 1);
+      }
+    }
+
+    function studentNextTask() {
+      saveStudentAnswerSilently();
+      renderStudentTask(studentState.currentTaskIdx + 1);
+    }
+
+    function saveStudentAnswerSilently() {
+      const task = QUIZ_TASKS[studentState.currentTaskIdx];
+      const input = document.getElementById("student-answer-input");
+      if (task && input) {
+        studentState.answers[task.num] = input.value.trim();
+        persistStudentState();
+      }
+    }
+
+    function openStudentSummary() {
+      saveStudentAnswerSilently();
+      document.getElementById("student-play-view").classList.add("hidden");
+      document.getElementById("student-summary-view").classList.remove("hidden");
+
+      const title = studentState.className
+        ? `${studentState.teamName} (${studentState.className})`
+        : studentState.teamName;
+      document.getElementById("summary-team-title").textContent = title;
+
+      renderStudentSummaryList();
+    }
+
+    function backToStudentPlay() {
+      document.getElementById("student-summary-view").classList.add("hidden");
+      document.getElementById("student-play-view").classList.remove("hidden");
+      renderStudentTask(studentState.currentTaskIdx || 0);
+    }
+
+    function normalizeForCompare(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/,/g, ".")
+        .replace(/\s+/g, "")
+        .replace(/min\.?|minučių|minutės|val\.?|valandas|agurkų|sausainių|žmonės|gabalėlių|nykštukų|kaminas|dienų|žmogeliukus|elnius/g, "");
+    }
+
+    function isAnswerMatch(userAns, officialAns) {
+      if (!userAns || !userAns.trim()) return false;
+      const u = normalizeForCompare(userAns);
+      const o = normalizeForCompare(officialAns);
+      if (!u) return false;
+      if (u === o) return true;
+      // Ištraukiame visus skaičius palyginimui
+      const uNums = u.match(/-?\d+(\.\d+)?/g);
+      const oNums = o.match(/-?\d+(\.\d+)?/g);
+      if (uNums && oNums && uNums.length === oNums.length) {
+        return uNums.every((n, i) => parseFloat(n) === parseFloat(oNums[i]));
+      }
+      return false;
+    }
+
+    function unlockStudentResults() {
+      const code = document.getElementById("student-unlock-code").value.trim();
+      const err = document.getElementById("unlock-error-msg");
+      if (code === "2026") {
+        err.classList.add("hidden");
+        studentState.unlocked = true;
+        persistStudentState();
+        renderStudentSummaryList();
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    function renderStudentSummaryList() {
+      const listEl = document.getElementById("student-answers-list");
+      let score = 0;
+
+      listEl.innerHTML = QUIZ_TASKS.map((t, idx) => {
+        const userAns = studentState.answers[t.num] || "";
+        const matched = studentState.unlocked && isAnswerMatch(userAns, t.answer);
+        if (matched) score++;
+
+        let statusHtml = "";
+        if (studentState.unlocked) {
+          statusHtml = matched
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">✔ Teisingai</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">✖ Teisingas: ${t.answer}</span>`;
+        }
+
+        return `
+          <div onclick="renderStudentTask(${idx}); backToStudentPlay();" class="p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-amber-50 cursor-pointer transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-500">${FESTIVE_LABELS[idx] || "Sunuveris"}</div>
+              <div class="text-sm font-extrabold ${userAns ? 'text-slate-900' : 'text-slate-400 italic'} truncate">
+                ${userAns || "Neatsakyta"}
+              </div>
+              ${statusHtml ? `<div class="mt-1">${statusHtml}</div>` : ""}
+            </div>
+            <i class="fa-solid fa-pen-to-square text-slate-400 shrink-0"></i>
+          </div>
+        `;
+      }).join("");
+
+      if (studentState.unlocked) {
+        document.getElementById("unlock-results-box").classList.add("hidden");
+        const banner = document.getElementById("student-score-banner");
+        banner.classList.remove("hidden");
+        document.getElementById("student-final-score").textContent = `${score} / 15 taškų`;
+      }
+    }
+
+    // ==========================================
+    // 8. VIENO HTML FAILO ATSISIUNTIMAS (GITHUB PAGES)
+    // ==========================================
+    function downloadStandaloneHtml() {
+      // Išvalome dinamiškai sugeneruotus QR paveikslėlius ir snaiges prieš eksportą,
+      // kad atidarius atsisiųstą failą viskas susigeneruotų švariai iš naujo
+      const clone = document.documentElement.cloneNode(true);
+      const snowClone = clone.querySelector("#snow-container");
+      if (snowClone) snowClone.innerHTML = "";
+      const introQrClone = clone.querySelector("#intro-qr-box");
+      if (introQrClone) introQrClone.innerHTML = "";
+      const modalQrClone = clone.querySelector("#modal-qr-box");
+      if (modalQrClone) modalQrClone.innerHTML = "";
+
+      const fullHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("Failas „index.html“ parsiųstas! Galite įkelti į GitHub Pages.");
+    }
+
+    // Klaviatūros rodyklės mokytojo režime
+    document.addEventListener("keydown", (e) => {
+      const teacherApp = document.getElementById("teacher-app");
+      const taskView = document.getElementById("view-task");
+      if (!teacherApp || teacherApp.classList.contains("hidden")) return;
+      if (!taskView || taskView.classList.contains("hidden")) return;
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+
+      if (e.key === "ArrowRight") {
+        nextTask();
+      } else if (e.key === "ArrowLeft") {
+        prevTask();
+      }
+    });
+
+    // Paleidimas užsikrovus puslapiui
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
