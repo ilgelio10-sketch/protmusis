@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalėdinis matematikos protmūšis — iki 32 veikėjų</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { font-family: "Plus Jakarta Sans", sans-serif; }
+    .display-font { font-family: "Fredoka", sans-serif; }
+    @keyframes snowfall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      15% { opacity: 0.9; }
+      100% { transform: translateY(105vh) translateX(25px); opacity: 0.2; }
+    }
+    .snowflake {
+      position: fixed;
+      top: -2rem;
+      color: #ffffff;
+      user-select: none;
+      pointer-events: none;
+      z-index: 1;
+      animation: snowfall linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-950 via-red-950 to-slate-900 text-white min-h-screen relative overflow-x-hidden">
+  <!-- Šventinis krintančio sniego sluoksnis -->
+  <div id="snow-layer" aria-hidden="true"></div>
+  <!-- MOKINIO REŽIMAS (TELEFONAS) -->
+  <div id="student-app" class="hidden relative z-10 min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-emerald-900/90 via-red-950/90 to-slate-950/95">
+    <div id="student-login" class="w-full max-w-md bg-white text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <span class="text-4xl">🎄</span>
+        <h1 class="display-font text-2xl font-bold text-slate-900">Kalėdinis protmūšis</h1>
+        <p class="text-xs font-extrabold uppercase text-emerald-700">Kambarys: <span id="student-room-label">KALEDOS2026</span></p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="team-name-input" class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Komandos pavadinimas arba vardas</label>
+          <input id="team-name-input" type="text" placeholder="Pvz., Sniego lapės" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 font-bold text-slate-900" />
+        </div>
+        <div>
+          <label for="class-name-input" class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Klasė (nebūtina)</label>
+          <input id="class-name-input" type="text" placeholder="Pvz., 10A" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 font-bold text-slate-900" />
+        </div>
+        <p id="student-login-error" class="text-xs font-bold text-rose-600"></p>
+        <button id="student-join-btn" type="button" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-lg transition">
+          Prisijungti prie žaidimo →
+        </button>
+      </div>
+    </div>
+
+    <div id="student-board" class="hidden w-full max-w-xl bg-white text-slate-900 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+        <div>
+          <p class="text-xs font-extrabold uppercase text-emerald-700" id="student-team-badge">Komanda</p>
+          <p class="text-sm font-bold text-slate-700">Žiūrėkite į lentą — telefone uždavinių nėra</p>
+        </div>
+        <button onclick="resetStudentLogin()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          Atsijungti
+        </button>
+      </div>
+
+      <div id="student-answers-list" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
+
+      <button type="button" onclick="syncTeamToTeacher(true)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
+        Išsiųsti atsakymus mokytojui
+      </button>
+      <p id="student-sync-status" class="text-center text-xs font-bold text-emerald-700"></p>
+      <button type="button" onclick="location.reload(true)" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+        Atnaujinti puslapį
+      </button>
+    </div>
+  </div>
+
+  <!-- MOKYTOJO REŽIMAS (LENTA) -->
+  <div id="teacher-app" class="relative z-10 min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 bg-gradient-to-r from-red-950/95 via-emerald-950/95 to-red-950/95 backdrop-blur border-b-2 border-amber-400/40 px-4 py-3 shadow-lg">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🎄</span>
+          <span class="display-font text-xl font-bold text-amber-300">Kalėdinis protmūšis</span>
+          <span id="header-author-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-200 text-xs font-bold"></span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">
+            Kambarys: <span id="header-room-code">KALEDOS2026</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="showTeacherTab('intro')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">Pradžia &amp; QR</button>
+          <button onclick="showTeacherTab('task')" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-extrabold">Uždaviniai</button>
+          <button onclick="showTeacherTab('leaderboard')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold">
+            Rezultatai (<span id="live-team-count">0</span>)
+          </button>
+          <button onclick="showTeacherTab('answers')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">
+            Atsakymai
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <!-- PRADŽIA & QR -->
+      <section id="tab-intro" class="bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl grid lg:grid-cols-2 gap-6 items-center">
+        <div class="space-y-4">
+          <h1 class="display-font text-3xl sm:text-4xl font-bold text-slate-900"><span id="intro-count">15</span> kalėdinių veikėjų protmūšis</h1>
+          <p class="text-slate-600 font-medium">Mokiniai nuskaito QR kodą, įrašo komandą ir atsakymus siunčia į lentą. Uždavinių sąlygos telefone nerodomos.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label for="character-count-select" class="text-xs font-extrabold uppercase text-slate-500">Veikėjų skaičius:</label>
+            <select id="character-count-select" onchange="setCharacterCount(this.value)" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-extrabold bg-white">
+              <option value="15" selected>15 veikėjų</option>
+              <option value="20">20 veikėjų</option>
+              <option value="24">24 veikėjai</option>
+              <option value="32">32 veikėjai</option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label for="author-input" class="block text-xs font-extrabold uppercase text-slate-500">Kieno / koks ardas (autorius arba klasė)</label>
+            <input id="author-input" type="text" placeholder="Pvz., Mokytojos Vardenės / 10–11 kl." oninput="setAuthorLabel(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-extrabold uppercase text-slate-500">Nuoroda mokiniams (be tarpų)</label>
+            <input id="qr-base-url" type="text" oninput="updateQr()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold" />
+            <p class="text-xs text-slate-500">Failas: <span class="font-mono">index.html</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="showTeacherTab('task')" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold">
+              Pradėti nuo 1. veikėjo →
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-6 border-2 border-slate-200 space-y-3">
+          <div id="qr-canvas-box" class="w-56 h-56 rounded-xl bg-white p-3 shadow flex items-center justify-center"></div>
+          <p id="qr-link-preview" class="text-xs font-mono text-slate-600 break-all text-center"></p>
+        </div>
+      </section>
+
+      <!-- UŽDAVINIAI -->
+      <section id="tab-task" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3">
+          <button onclick="prevTask()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 font-extrabold flex items-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i> Ankstesnis
+          </button>
+          <span id="task-counter" class="display-font text-2xl font-bold text-amber-300 drop-shadow">1 / 15</span>
+          <button onclick="nextTask()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold flex items-center gap-2 shadow-lg transition">
+            Kitas <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <div id="task-card" class="relative overflow-hidden bg-gradient-to-br from-amber-50 via-white to-emerald-50 text-slate-900 rounded-3xl p-6 sm:p-10 shadow-2xl border-4 border-amber-300">
+          <div class="grid md:grid-cols-[260px_1fr] gap-6 sm:gap-8 items-center">
+            <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-xl border-4 border-amber-300 bg-gradient-to-br from-red-900 via-emerald-900 to-slate-900">
+              <img id="task-image" src="" alt="Uždavinio iliustracija" class="w-full h-full object-cover" />
+            </div>
+
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-amber-200/80">
+                <span id="task-badge" class="px-5 py-2 rounded-full bg-gradient-to-r from-red-800 to-emerald-800 text-amber-100 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow">
+                  1 uždavinys
+                </span>
+                <button id="timer-toggle-btn" type="button" onclick="toggleTaskTimer()" title="Sustabdyti arba paleisti laikmatį" class="px-5 py-2 rounded-full bg-rose-100 hover:bg-rose-200 font-extrabold text-rose-800 text-sm sm:text-base flex items-center gap-2 transition cursor-pointer shadow-sm">
+                  <i class="fa-solid fa-stopwatch text-rose-600"></i>
+                  <span id="task-time">02:30</span>
+                  <span id="timer-state-icon" class="text-xs opacity-75">⏸</span>
+                </button>
+              </div>
+              <h2 id="task-title" class="display-font text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight"></h2>
+              <p id="task-body" class="text-xl sm:text-2xl font-semibold text-slate-800 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REZULTATAI -->
+      <section id="tab-leaderboard" class="hidden bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="display-font text-3xl font-bold">Komandų rezultatai realiu laiku</h2>
+          <div class="flex items-center gap-2">
+            <input id="room-code-input" type="text" value="KALEDOS2026" onchange="changeRoom(this.value)" class="px-3 py-2 rounded-xl border-2 border-slate-300 font-extrabold text-sm w-36" />
+            <button onclick="pollOnce()" class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-sm">Atnaujinti dabar</button>
+            <button onclick="generateFreshRoom()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-sm">Naujas kambarys</button>
+            <button onclick="clearTeams()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-sm">Išvalyti</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border-2 border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-sm">
+                <th class="p-3 text-center w-14">#</th>
+                <th class="p-3">Komanda</th>
+                <th class="p-3 text-center">Atsakyta</th>
+                <th class="p-3 text-center">Taškai</th>
+                <th class="p-3">Atnaujinta</th>
+              </tr>
+            </thead>
+            <tbody id="teams-tbody" class="divide-y divide-slate-200 text-sm">
+              <tr><td colspan="5" class="p-6 text-center text-slate-500 font-semibold">Laukiama prisijungusių komandų...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ATSAKYMAI -->
+      <section id="tab-answers" class="hidden bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+        <h2 class="display-font text-3xl font-bold">Teisingi atsakymai (1–<span id="answers-max-label">15</span>)</h2>
+        <div id="answers-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const CHARACTERS = [
+      "Sunuveris", "Grinčas", "Nykštukas Pilypas", "Elnias Rudolfas", "Senis Besmegenis",
+      "Snieguolė", "Kalėdų Senelis", "Elfė Meduolė", "Elnias Kometas", "Elnias Žaibas",
+      "Nykštukas Šaltukas", "Bernelis Kūčiukas", "Sniego Karalienė", "Girų Sargybinis", "Šventinis Katinas",
+      "Elnias Šoklys", "Elnias Kupidonas", "Elnias Vėjas", "Elnias Blizgis", "Elfė Eglė",
+      "Elfė Žvaigždutė", "Nykštukas Smaližius", "Nykštukas Matininkas", "Nykštukas Žibintas", "Pūgos Dvasia",
+      "Ledinis Drakonas", "Imbierinis Riteris", "Varpo Skambintojas", "Kūčių Angelas", "Žiemos Pasakininkas",
+      "Šiaurės Vėjas", "Dovanų Archyvaras"
+    ];
+
+    function makeSceneArt(svgInner) {
+      const fullSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bae6fd"/>
+            <stop offset="65%" stop-color="#e0f2fe"/>
+            <stop offset="100%" stop-color="#f8fafc"/>
+          </linearGradient>
+          <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#dbeafe"/>
+            <stop offset="100%" stop-color="#bfdbfe"/>
+          </linearGradient>
+          <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+        </defs>
+        <!-- Šviesus pasakų žiemos dangus ir kalvos -->
+        <rect width="480" height="340" fill="url(#sky)"/>
+        <path d="M0 190 Q120 155 250 185 T480 175 L480 340 L0 340 Z" fill="url(#hill1)"/>
+        <path d="M0 235 Q160 205 320 232 T480 220 L480 340 L0 340 Z" fill="url(#hill2)" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Tolumoje jaukus apsnigtas namelis -->
+        <g transform="translate(385,152) scale(0.75)">
+          <rect x="8" y="24" width="54" height="36" rx="4" fill="#d97706" stroke="#451a03" stroke-width="2.5"/>
+          <polygon points="2,26 35,4 68,26" fill="#f8fafc" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="18" y="34" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
+          <rect x="40" y="34" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
+        </g>
+        <!-- Kairė apsnigta eglutė su lemputėmis -->
+        <g transform="translate(22,108)">
+          <rect x="28" y="102" width="12" height="22" fill="#78350f" stroke="#292524" stroke-width="2"/>
+          <polygon points="34,8 6,62 62,62" fill="#22c55e" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="34,36 2,92 66,92" fill="#16a34a" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="34,62 0,112 68,112" fill="#15803d" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M18 46 Q34 54 50 46 M12 76 Q34 86 56 76" stroke="#fef08a" stroke-width="2" fill="none"/>
+          <circle cx="22" cy="48" r="3.5" fill="#ef4444"/><circle cx="44" cy="48" r="3.5" fill="#38bdf8"/>
+          <circle cx="18" cy="78" r="3.5" fill="#facc15"/><circle cx="48" cy="78" r="3.5" fill="#f43f5e"/>
+        </g>
+        <!-- Dešinė apsnigta eglutė -->
+        <g transform="translate(405,126) scale(0.82)">
+          <rect x="28" y="102" width="12" height="22" fill="#78350f" stroke="#292524" stroke-width="2"/>
+          <polygon points="34,8 6,62 62,62" fill="#22c55e" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="34,36 2,92 66,92" fill="#16a34a" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="34,62 0,112 68,112" fill="#15803d" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="26" cy="50" r="3.5" fill="#facc15"/><circle cx="42" cy="75" r="3.5" fill="#ef4444"/>
+        </g>
+        <!-- Snaigės danguje -->
+        <g fill="#ffffff" opacity="0.9">
+          <circle cx="95" cy="42" r="3"/><circle cx="185" cy="28" r="3.5"/><circle cx="290" cy="46" r="3"/><circle cx="365" cy="30" r="2.5"/><circle cx="140" cy="75" r="2.5"/>
+        </g>
+        ${svgInner}
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fullSvg)}`;
+    }
+
+    function makeStorybookScene(subjectSvg) {
+      return makeSceneArt(subjectSvg);
+    }
+
+    const SCENE_IMAGES = {
+      tiktok: makeStorybookScene(`
+        <!-- Išmanusis telefonas sniege su peržiūrų širdelėmis ir vaizdo įrašu -->
+        <rect x="172" y="88" width="136" height="218" rx="22" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+        <rect x="182" y="104" width="116" height="182" rx="14" fill="#fef3c7"/>
+        <polygon points="226,162 226,204 264,183" fill="#e11d48" stroke="#881337" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="240" cy="296" r="5" fill="#64748b"/>
+        <!-- Kylantys širdelių ir peržiūrų burbuliukai -->
+        <g fill="#f43f5e" stroke="#9f1239" stroke-width="2">
+          <circle cx="145" cy="145" r="16" fill="#ffffff"/>
+          <path d="M145 152 C136 144 136 136 145 141 C154 136 154 144 145 152 Z"/>
+          <circle cx="335" cy="128" r="18" fill="#ffffff"/>
+          <path d="M335 136 C325 127 325 118 335 124 C345 118 345 127 335 136 Z"/>
+          <circle cx="322" cy="188" r="14" fill="#ffffff"/>
+          <path d="M322 194 C314 187 314 180 322 185 C330 180 330 187 322 194 Z"/>
+        </g>
+      `),
+      grinch: makeStorybookScene(`
+        <!-- Žalias Grinčas su Kalėdų kepure ir imbieriniu sausainiu bei agurku -->
+        <ellipse cx="240" cy="245" rx="46" ry="52" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+        <rect x="200" y="276" width="80" height="14" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="240" cy="176" r="44" fill="#65a30d" stroke="#365314" stroke-width="3"/>
+        <!-- Pikti antakiai ir šypsena -->
+        <path d="M214 162 L232 170 M266 162 L248 170" stroke="#1a2e05" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="224" cy="174" r="5" fill="#fef08a"/><circle cx="256" cy="174" r="5" fill="#fef08a"/>
+        <path d="M216 194 Q240 212 264 194" fill="none" stroke="#1a2e05" stroke-width="3.5" stroke-linecap="round"/>
+        <!-- Kalėdinė kepurė -->
+        <path d="M198 150 Q240 94 282 150 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+        <rect x="194" y="142" width="92" height="16" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+        <circle cx="286" cy="126" r="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+        <!-- Žalias agurkas kairėje ir sausainis dešinėje -->
+        <rect x="152" y="210" width="22" height="54" rx="11" transform="rotate(-18 163 237)" fill="#4d7c0f" stroke="#1a2e05" stroke-width="2.5"/>
+        <circle cx="316" cy="236" r="24" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+        <circle cx="310" cy="230" r="3" fill="#ffffff"/><circle cx="322" cy="230" r="3" fill="#ffffff"/>
+        <path d="M308 242 Q316 248 324 242" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+      `),
+      blackFriday: makeStorybookScene(`
+        <!-- Raudona Kalėdų kepurė ir nuolaidų etiketės -->
+        <path d="M168 232 Q240 105 312 232 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="156" y="220" width="168" height="28" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+        <circle cx="320" cy="162" r="18" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+        <!-- Etiketė -->
+        <g transform="translate(278,225) rotate(12)">
+          <rect x="0" y="0" width="56" height="36" rx="8" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/>
+          <circle cx="10" cy="18" r="3.5" fill="#ffffff"/>
+          <text x="34" y="24" text-anchor="middle" font-size="16" font-weight="bold" fill="#7f1d1d">%</text>
+        </g>
+      `),
+      kucios: makeStorybookScene(`
+        <!-- Kūčių stalas su balta staltiese, žvake ir lėkšte -->
+        <ellipse cx="240" cy="252" rx="135" ry="44" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+        <ellipse cx="240" cy="246" rx="125" ry="36" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <!-- Žvakė centre -->
+        <rect x="232" y="180" width="16" height="52" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+        <path d="M240 156 Q248 170 240 178 Q232 170 240 156 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+        <!-- Lėkštės -->
+        <ellipse cx="176" cy="248" rx="28" ry="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+        <ellipse cx="304" cy="248" rx="28" ry="12" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+        <ellipse cx="240" cy="264" rx="34" ry="13" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+      `),
+      rudolph: makeStorybookScene(`
+        <!-- Elnias Rudolfas su raudona nosimi ir diržu -->
+        <ellipse cx="240" cy="236" rx="56" ry="46" fill="#b45309" stroke="#451a03" stroke-width="3"/>
+        <!-- Diržas aplink pilvą -->
+        <rect x="184" y="226" width="112" height="18" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+        <rect x="228" y="222" width="24" height="26" rx="4" fill="none" stroke="#facc15" stroke-width="4"/>
+        <!-- Galva ir ragai -->
+        <circle cx="240" cy="158" r="36" fill="#d97706" stroke="#451a03" stroke-width="3"/>
+        <path d="M218 126 L204 94 M204 110 L192 104 M262 126 L276 94 M276 110 L288 104" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="228" cy="150" r="4" fill="#1e293b"/><circle cx="252" cy="150" r="4" fill="#1e293b"/>
+        <circle cx="240" cy="168" r="10" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+      `),
+      snowman: makeStorybookScene(`
+        <!-- Senis Besmegenis su raudona kepure, šaliku ir morka -->
+        <ellipse cx="240" cy="286" rx="68" ry="16" fill="#bae6fd" opacity="0.8"/>
+        <circle cx="240" cy="246" r="44" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+        <circle cx="240" cy="184" r="32" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+        <circle cx="240" cy="134" r="24" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+        <!-- Kepurė ir šalikas -->
+        <path d="M218 122 Q240 92 262 122 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="216" y="118" width="48" height="9" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+        <rect x="216" y="154" width="48" height="11" rx="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <polygon points="240,134 268,140 240,144" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="232" cy="128" r="3" fill="#1e293b"/><circle cx="248" cy="128" r="3" fill="#1e293b"/>
+        <circle cx="240" cy="176" r="3.5" fill="#1e293b"/><circle cx="240" cy="192" r="3.5" fill="#1e293b"/>
+      `),
+      gifts: makeStorybookScene(`
+        <!-- Spalvotos kalėdinės dovanos su kaspinais -->
+        <rect x="135" y="198" width="82" height="78" rx="10" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+        <rect x="170" y="198" width="12" height="78" fill="#facc15"/><rect x="135" y="231" width="82" height="12" fill="#facc15"/>
+        <rect x="255" y="186" width="90" height="90" rx="10" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+        <rect x="294" y="186" width="12" height="90" fill="#ffffff"/><rect x="255" y="225" width="90" height="12" fill="#ffffff"/>
+        <rect x="195" y="222" width="76" height="64" rx="10" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3"/>
+        <rect x="227" y="222" width="12" height="64" fill="#facc15"/><rect x="195" y="248" width="76" height="12" fill="#facc15"/>
+      `),
+      santaWifi: makeStorybookScene(`
+        <!-- Kalėdų Senelis ir Wi-Fi bangos -->
+        <path d="M204 102 Q240 76 276 102" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/>
+        <path d="M218 116 Q240 98 262 116" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="240" cy="128" r="5" fill="#0284c7"/>
+        <!-- Kalėdų Senelis -->
+        <ellipse cx="240" cy="256" rx="52" ry="44" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+        <circle cx="240" cy="186" r="34" fill="#fed7aa" stroke="#7c2d12" stroke-width="2.5"/>
+        <path d="M204 188 Q240 248 276 188 Q264 214 240 214 Q216 214 204 188 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+        <path d="M206 166 Q240 124 274 166 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="202" y="160" width="76" height="13" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="230" cy="180" r="3" fill="#1e293b"/><circle cx="250" cy="180" r="3" fill="#1e293b"/>
+      `),
+      treePets: makeStorybookScene(`
+        <!-- Didelė papuošta Kalėdų eglutė su žvaigžde ir žaisliukais -->
+        <rect x="228" y="254" width="24" height="34" fill="#78350f" stroke="#292524" stroke-width="2.5"/>
+        <polygon points="240,86 186,162 294,162" fill="#22c55e" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="240,130 172,212 308,212" fill="#16a34a" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="240,174 158,256 322,256" fill="#15803d" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="240,66 246,80 261,80 249,89 253,103 240,94 227,103 231,89 219,80 234,80" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+        <circle cx="224" cy="146" r="6" fill="#ef4444"/><circle cx="256" cy="148" r="6" fill="#38bdf8"/>
+        <circle cx="212" cy="194" r="7" fill="#facc15"/><circle cx="268" cy="194" r="7" fill="#f43f5e"/>
+        <circle cx="200" cy="238" r="7" fill="#38bdf8"/><circle cx="240" cy="234" r="7" fill="#ef4444"/><circle cx="280" cy="238" r="7" fill="#facc15"/>
+      `),
+      sleigh: makeStorybookScene(`
+        <!-- Kalėdų Senelio rogės su dovanomis -->
+        <path d="M135 246 L315 246 Q345 246 345 224" fill="none" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+        <line x1="175" y1="224" x2="175" y2="246" stroke="#854d0e" stroke-width="5"/>
+        <line x1="285" y1="224" x2="285" y2="246" stroke="#854d0e" stroke-width="5"/>
+        <path d="M150 174 L210 174 L235 196 L315 196 L305 226 L155 226 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="172" y="148" width="34" height="28" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+        <circle cx="255" cy="168" r="20" fill="#fed7aa" stroke="#7c2d12" stroke-width="2.5"/>
+        <path d="M235 156 Q255 128 275 156 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+      `),
+      snowWhite: makeStorybookScene(`
+        <!-- Pasakų Snieguolė su raudonu kaspinu ir žvaigždėmis -->
+        <path d="M196 286 L216 210 L264 210 L284 286 Z" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+        <rect x="216" y="182" width="48" height="32" rx="8" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>
+        <circle cx="240" cy="150" r="28" fill="#1e293b"/>
+        <circle cx="240" cy="154" r="22" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M232 126 L248 126 L240 134 Z" fill="#ef4444"/>
+        <path d="M230 152 Q234 156 238 152 M242 152 Q246 156 250 152" stroke="#1e293b" stroke-width="2" fill="none"/>
+      `),
+      chimneys: makeStorybookScene(`
+        <!-- Apsnigti namų stogai su vis aukštėjančiais kaminais -->
+        <rect x="120" y="218" width="76" height="68" fill="#ea580c" stroke="#431407" stroke-width="3"/>
+        <polygon points="112,218 158,184 204,218" fill="#ffffff" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="168" y="164" width="22" height="38" fill="#b91c1c" stroke="#450a0a" stroke-width="2.5"/>
+        <rect x="268" y="206" width="92" height="80" fill="#d97706" stroke="#451a03" stroke-width="3"/>
+        <polygon points="258,206 314,166 370,206" fill="#ffffff" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="326" y="128" width="24" height="58" fill="#b91c1c" stroke="#450a0a" stroke-width="2.5"/>
+      `),
+      secretSanta: makeStorybookScene(`
+        <!-- Kalėdinis dovanų maišas su dovanomis -->
+        <path d="M188 154 Q168 220 176 276 Q240 292 304 276 Q312 220 292 154 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3.5"/>
+        <path d="M196 156 Q240 168 284 156" fill="none" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+        <rect x="204" y="118" width="34" height="38" rx="5" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+        <rect x="244" y="124" width="32" height="32" rx="5" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+      `),
+      elfPotion: makeStorybookScene(`
+        <!-- Stebuklingo spanguolių eliksyro kolba -->
+        <rect x="226" y="108" width="28" height="36" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"/>
+        <rect x="228" y="96" width="24" height="14" rx="3" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+        <circle cx="240" cy="206" r="64" fill="#e0f2fe" stroke="#0369a1" stroke-width="3.5"/>
+        <path d="M180 214 A60 60 0 0 0 300 214 Z" fill="#e11d48"/>
+        <circle cx="224" cy="232" r="5" fill="#fda4af"/><circle cx="254" cy="226" r="6" fill="#fda4af"/>
+      `),
+      reindeerRace: makeStorybookScene(`
+        <!-- Du lenktyniaujantys elniai žiemos trasoje -->
+        <g transform="translate(-45,10)">
+          <ellipse cx="220" cy="230" rx="36" ry="26" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+          <circle cx="246" cy="186" r="22" fill="#d97706" stroke="#451a03" stroke-width="2.5"/>
+          <path d="M236 164 L228 142 M254 164 L262 142" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="264" cy="188" r="6" fill="#ef4444"/>
+        </g>
+        <g transform="translate(65,-8)">
+          <ellipse cx="220" cy="230" rx="36" ry="26" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+          <circle cx="246" cy="186" r="22" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+          <path d="M236 164 L228 142 M254 164 L262 142" stroke="#451a0f" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="264" cy="188" r="6" fill="#facc15"/>
+        </g>
+      `)
+    };
+
+    const TASKS = [
+      {
+        num: 1,
+        image: SCENE_IMAGES.tiktok,
+        fallback: SCENE_IMAGES.tiktok,
+        time: "2:30 min.",
+        title: "TikTok algoritmas",
+        body: "Sunuveris prieš pat Kalėdas įkėlė šventinį vaizdo įrašą į „TikTok“. Pirmąją minutę jį peržiūrėjo 3 žmonės, o kiekvieną kitą minutę peržiūrų skaičius patrigubėdavo. Po kelių minučių bendras visų peržiūrų skaičius pasiekė 1092? Įrašykite tik skaičių.",
+        answer: "6",
+        match: ["6"]
+      },
+      {
+        num: 2,
+        image: SCENE_IMAGES.grinch,
+        fallback: SCENE_IMAGES.grinch,
+        time: "2:30 min.",
+        title: "Grinčo dieta",
+        body: "Grinčas nusprendė prieš šventes laikytis dietos, bet neištvėrė ir per naktį suvalgė lygiai 100 užkandžių: žalių agurkų (po 5 kcal) ir kalėdinių imbierinių sausainių (po 45 kcal). Iš viso jis gavo 2100 kcal. Kiek agurkų suvalgė Grinčas? Įrašykite tik skaičių.",
+        answer: "60",
+        match: ["60"]
+      },
+      {
+        num: 3,
+        image: SCENE_IMAGES.blackFriday,
+        fallback: SCENE_IMAGES.blackFriday,
+        time: "2:00 min.",
+        title: "Juodasis penktadienis",
+        body: "Nykštukas Pilypas parduotuvėje nusižiūrėjo naują kalėdinę kepurę. Prieš išpardavimą pardavėjai jos kainą padidino 25 procentais, o per Juodąjį penktadienį pritaikė 20 procentų nuolaidą. Keliais procentais galutinė kepurės kaina skiriasi nuo pradinės? Įrašykite tik skaičių.",
+        answer: "0",
+        match: ["0"]
+      },
+      {
+        num: 4,
+        image: SCENE_IMAGES.kucios,
+        fallback: SCENE_IMAGES.kucios,
+        time: "2:30 min.",
+        title: "Kūčių silkė",
+        body: "Šeima susėdo prie Kūčių stalo, o ant lėkštės puikavosi silkės gabalėliai. Jeigu kiekvienas prie stalo sėdintis žmogus paimtų po 3 gabalėlius, lėkštėje liktų 2 gabalėliai. O jeigu kiekvienas norėtų paimti po 4 gabalėlius, tai 3 gabalėlių pritrūktų. Kiek žmonių sėdi prie Kūčių stalo? Įrašykite tik skaičių.",
+        answer: "5",
+        match: ["5"]
+      },
+      {
+        num: 5,
+        image: SCENE_IMAGES.rudolph,
+        fallback: SCENE_IMAGES.rudolph,
+        time: "2:30 min.",
+        title: "Rudolfo diržas",
+        body: "Elnias Rudolfas prieš šventes taip privalgė avižų, kad jo pilvo apskritimo spindulys tapo lygus 75/π cm. Senasis jo 120 cm ilgio šventinis diržas nebesusisega! Keliais centimetrais reikia pailginti diržą, kad jis tiksliai apjuostų Rudolfo pilvą? Įrašykite tik skaičių.",
+        answer: "30",
+        match: ["30"]
+      },
+      {
+        num: 6,
+        image: SCENE_IMAGES.snowman,
+        fallback: SCENE_IMAGES.snowman,
+        time: "2:30 min.",
+        title: "Tirpstantis Besmegenis",
+        body: "Kieme nulipdytas Senis Besmegenis svėrė 80 kg, tačiau staiga atšilo oras ir kiekvieną valandą Besmegenis netekdavo 10 procentų tuo metu turėtos savo masės. Kiek kilogramų (suapvalinus iki sveiko skaičiaus) Besmegenis svers po 3 valandų? Įrašykite tik skaičių.",
+        answer: "58",
+        match: ["58"]
+      },
+      {
+        num: 7,
+        image: SCENE_IMAGES.gifts,
+        fallback: SCENE_IMAGES.gifts,
+        time: "2:00 min.",
+        title: "Dovanų pakavimas",
+        body: "Kalėdų dirbtuvėse 5 darbštūs nykštukai per 5 minutes gražiai supakuoja lygiai 5 dovanas. Kiek tokių pačių nykštukų prireiks, kad per 50 minučių būtų supakuota 50 dovanų? Įrašykite tik skaičių.",
+        answer: "5",
+        match: ["5"]
+      },
+      {
+        num: 8,
+        image: SCENE_IMAGES.santaWifi,
+        fallback: SCENE_IMAGES.santaWifi,
+        time: "2:30 min.",
+        title: "Šiaurės ašigalio Wi-Fi kodas",
+        body: "Kalėdų Senelis pamiršo savo dirbtuvių belaidžio interneto triženklį slaptažodį, bet prisiminė tris užuominas: visų trijų skaitmenų suma lygi 18, pirmasis skaitmuo yra dvigubai didesnis už paskutinįjį, o vidurinysis skaitmuo lygus pirmojo ir paskutiniojo sumai. Koks yra slaptažodis? Įrašykite tik skaičių.",
+        answer: "693",
+        match: ["693"]
+      },
+      {
+        num: 9,
+        image: SCENE_IMAGES.treePets,
+        fallback: SCENE_IMAGES.treePets,
+        time: "2:00 min.",
+        title: "Eglutės nupuošimas",
+        body: "Po švenčių Šventinis Katinas vienas visą Kalėdų eglutę nuo žaisliukų nupuošia per 6 valandas, o išdykęs šuniukas tą pačią eglutę nupuošia per 3 valandas. Per kiek valandų jie abu kartu nupuoštų visą eglutę? Įrašykite tik skaičių.",
+        answer: "2",
+        match: ["2"]
+      },
+      {
+        num: 10,
+        image: SCENE_IMAGES.sleigh,
+        fallback: SCENE_IMAGES.sleigh,
+        time: "2:30 min.",
+        title: "Vidutinis rogių greitis",
+        body: "Kalėdų Senelis su rogėmis iš Šiaurės ašigalio į Lietuvą skrido taip: pirmąją pusę kelio dėl priešinio vėjo skrido 100 km/h greičiu, o antrąją pusę kelio – 150 km/h greičiu. Koks buvo vidutinis Kalėdų Senelio greitis (km/h) per visą kelionę? Įrašykite tik skaičių.",
+        answer: "120",
+        match: ["120"]
+      },
+      {
+        num: 11,
+        image: SCENE_IMAGES.snowWhite,
+        fallback: SCENE_IMAGES.snowWhite,
+        time: "2:30 min.",
+        title: "Snieguolės grožio miegas",
+        body: "Snieguolė pastebėjo, kad jos šventinė energija E priklauso nuo to, kiek valandų x ji išmiega prieš Kūčias, ir apskaičiuojama pagal formulę E(x) = -2x² + 32x - 98. Kiek valandų Snieguolei reikia miegoti, kad jos energija būtų pati didžiausia? Įrašykite tik skaičių.",
+        answer: "8",
+        match: ["8"]
+      },
+      {
+        num: 12,
+        image: SCENE_IMAGES.chimneys,
+        fallback: SCENE_IMAGES.chimneys,
+        time: "2:30 min.",
+        title: "Kaminų aukščiai",
+        body: "Kalėdų Senelis naktį šokinėja per namų stogus, kad įmestų dovanas į kaminus. Pirmasis kaminas yra 1,2 m aukščio, o kiekvienas kitas kaminas gatvėje yra 0,15 m aukštesnis už prieš jį buvusį. Kelintas iš eilės kaminas bus lygiai 3 metrų aukščio? Įrašykite tik skaičių.",
+        answer: "13",
+        match: ["13"]
+      },
+      {
+        num: 13,
+        image: SCENE_IMAGES.secretSanta,
+        fallback: SCENE_IMAGES.secretSanta,
+        time: "2:30 min.",
+        title: "Slaptasis Kalėdų Senelis",
+        body: "Nykštukai dirbtuvėse suorganizavo pasikeitimą dovanomis: kiekvienas nykštukas padovanojo po vieną dovaną kiekvienam kitam nykštukui. Iš viso po eglute atsidūrė 132 dovanos. Kiek nykštukų dalyvavo apsikeitime dovanomis? Įrašykite tik skaičių.",
+        answer: "12",
+        match: ["12"]
+      },
+      {
+        num: 14,
+        image: SCENE_IMAGES.elfPotion,
+        fallback: SCENE_IMAGES.elfPotion,
+        time: "3:00 min.",
+        title: "Stebuklingo eliksyro rūgštingumas",
+        body: "Elfė Meduolė ruošia stebuklingą spanguolių eliksyrą elniams stiprinti. Ji sumaišė 6 litrus 20 procentų rūgštingumo spanguolių sulčių su 4 litrais 5 procentų rūgštingumo sulčių. Koks gauto eliksyro rūgštingumas procentais? Įrašykite tik skaičių.",
+        answer: "14",
+        match: ["14"]
+      },
+      {
+        num: 15,
+        image: SCENE_IMAGES.reindeerRace,
+        fallback: SCENE_IMAGES.reindeerRace,
+        time: "2:00 min.",
+        title: "Sekėjų lenktynės",
+        body: "Elniai Kometas ir Žaibas susilažino, kuris surinks daugiau sekėjų socialiniuose tinkluose. Šiandien Kometas turi 4000 sekėjų ir kasdien gauna po 150 naujų, o Žaibas turi 1000 sekėjų, bet kasdien sulaukia net po 300 naujų. Po kelių dienų Žaibas pavys Kometą? Įrašykite tik skaičių.",
+        answer: "20",
+        match: ["20"]
+      }
+    ];
+
+    const COUNT_KEY = "kaledu_protmusis_count_v2";
+    const ROOM_KEY = "kaledu_protmusis_room_v2";
+    const TEAMS_KEY = "kaledu_protmusis_teams_v2";
+    const STUDENT_KEY = "kaledu_protmusis_student_v2";
+    const AUTHOR_KEY = "kaledu_protmusis_author_v2";
+
+    let characterCount = 15;
+    let currentTaskIdx = 0;
+    let roomCode = "KALEDOS2026";
+    let liveTeams = {};
+    let studentState = { teamName: "", className: "", alias: "", answers: {} };
+    let taskTimerInterval = null;
+    let taskSecondsLeft = 150;
+    let timerPaused = false;
+    const bc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("kaledu_protmusis_bc_v2") : null;
+
+    function pickCharacterAlias(seedText) {
+      const clean = String(seedText || "").trim().toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) {
+        hash = ((hash << 5) - hash) + clean.charCodeAt(i);
+        hash |= 0;
+      }
+      const idx = Math.abs(hash) % CHARACTERS.length;
+      return CHARACTERS[idx];
+    }
+
+    function escapeAttr(val) {
+      return String(val || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getActiveCharacters() {
+      const list = [];
+      for (let i = 0; i < characterCount; i++) {
+        list.push(CHARACTERS[i % CHARACTERS.length]);
+      }
+      return list;
+    }
+
+    function setCharacterCount(val) {
+      const parsed = parseInt(val, 10);
+      characterCount = Math.min(32, Math.max(1, Number.isNaN(parsed) ? 15 : parsed));
+      try { localStorage.setItem(COUNT_KEY, String(characterCount)); } catch (e) {}
+      if (currentTaskIdx >= characterCount) currentTaskIdx = 0;
+      const introEl = document.getElementById("intro-count");
+      const maxEl = document.getElementById("answers-max-label");
+      const selEl = document.getElementById("character-count-select");
+      if (introEl) introEl.textContent = String(characterCount);
+      if (maxEl) maxEl.textContent = String(characterCount);
+      if (selEl) selEl.value = String(characterCount);
+      renderTask();
+      renderAnswersGrid();
+      if (isStudentRole() && studentState.teamName) {
+        renderStudentAnswers();
+      }
+    }
+
+    function setAuthorLabel(val) {
+      const clean = (val || "").trim();
+      try { localStorage.setItem(AUTHOR_KEY, clean); } catch (e) {}
+      const badge = document.getElementById("header-author-badge");
+      if (!badge) return;
+      badge.textContent = clean;
+      badge.classList.toggle("hidden", !clean);
+    }
+
+    function isStudentRole() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("role") === "student";
+    }
+
+    function getTopicName() {
+      const cleanRoom = String(roomCode || "KALEDOS2026")
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]/g, "") || "KALEDOS2026";
+      return `kaledu_protmusis_${cleanRoom}`;
+    }
+
+    function showTeacherTab(tab) {
+      if (isStudentRole()) return;
+      const tabs = ["intro", "task", "leaderboard", "answers"];
+      tabs.forEach((name) => {
+        const el = document.getElementById(`tab-${name}`);
+        if (el) el.classList.toggle("hidden", name !== tab);
+      });
+      if (tab === "task") {
+        renderTask();
+      } else {
+        stopTaskTimer();
+      }
+      if (tab === "answers") renderAnswersGrid();
+      if (tab === "leaderboard") renderTeamsTable();
+    }
+
+    function parseDurationSeconds(timeStr) {
+      const m = String(timeStr || "").match(/(\d+):(\d+)/);
+      if (!m) return 150;
+      return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, sec);
+      const mins = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function updateTimerDisplay() {
+      const timeEl = document.getElementById("task-time");
+      const btnEl = document.getElementById("timer-toggle-btn");
+      const iconEl = document.getElementById("timer-state-icon");
+      if (timeEl) timeEl.textContent = formatClock(taskSecondsLeft);
+      if (iconEl) iconEl.textContent = timerPaused ? "▶" : "⏸";
+      if (btnEl) {
+        if (taskSecondsLeft <= 15 && !timerPaused) {
+          btnEl.classList.remove("bg-rose-100", "text-rose-800");
+          btnEl.classList.add("bg-rose-600", "text-white", "animate-pulse");
+        } else {
+          btnEl.classList.add("bg-rose-100", "text-rose-800");
+          btnEl.classList.remove("bg-rose-600", "text-white", "animate-pulse");
+        }
+      }
+    }
+
+    function stopTaskTimer() {
+      if (taskTimerInterval) {
+        clearInterval(taskTimerInterval);
+        taskTimerInterval = null;
+      }
+    }
+
+    function startTaskTimer(seconds) {
+      stopTaskTimer();
+      taskSecondsLeft = seconds;
+      timerPaused = false;
+      updateTimerDisplay();
+      taskTimerInterval = setInterval(() => {
+        if (timerPaused) return;
+        taskSecondsLeft--;
+        updateTimerDisplay();
+        if (taskSecondsLeft <= 0) {
+          stopTaskTimer();
+          if (currentTaskIdx < characterCount - 1) {
+            currentTaskIdx++;
+            renderTask();
+          } else {
+            showTeacherTab("leaderboard");
+          }
+        }
+      }, 1000);
+    }
+
+    function toggleTaskTimer() {
+      timerPaused = !timerPaused;
+      updateTimerDisplay();
+    }
+
+    function renderTask() {
+      const idx = Math.min(Math.max(0, currentTaskIdx), characterCount - 1);
+      currentTaskIdx = idx;
+      const task = TASKS[idx % TASKS.length];
+      const counterEl = document.getElementById("task-counter");
+      const badgeEl = document.getElementById("task-badge");
+      const titleEl = document.getElementById("task-title");
+      const bodyEl = document.getElementById("task-body");
+      const imgEl = document.getElementById("task-image");
+
+      if (counterEl) counterEl.textContent = `${idx + 1} / ${characterCount}`;
+      if (badgeEl) badgeEl.textContent = `${idx + 1} uždavinys`;
+      if (titleEl) titleEl.textContent = task.title;
+      if (bodyEl) bodyEl.textContent = task.body;
+      if (imgEl) {
+        imgEl.onerror = () => {
+          imgEl.onerror = null;
+          imgEl.src = task.fallback;
+        };
+        imgEl.src = task.image;
+        imgEl.alt = task.title;
+      }
+
+      const taskTab = document.getElementById("tab-task");
+      if (taskTab && !taskTab.classList.contains("hidden")) {
+        startTaskTimer(parseDurationSeconds(task.time));
+      }
+    }
+
+    function prevTask() {
+      currentTaskIdx = (currentTaskIdx - 1 + characterCount) % characterCount;
+      renderTask();
+    }
+
+    function nextTask() {
+      currentTaskIdx = (currentTaskIdx + 1) % characterCount;
+      renderTask();
+    }
+
+    function renderAnswersGrid() {
+      const grid = document.getElementById("answers-grid");
+      const maxLabel = document.getElementById("answers-max-label");
+      if (maxLabel) maxLabel.textContent = String(characterCount);
+      if (!grid) return;
+      const items = [];
+      for (let i = 0; i < characterCount; i++) {
+        const t = TASKS[i % TASKS.length];
+        items.push(`
+          <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50">
+            <p class="text-xs font-extrabold text-rose-700">${i + 1} uždavinys</p>
+            <p class="text-sm font-bold text-slate-900">${escapeAttr(t.title)}</p>
+            <p class="text-lg font-extrabold text-emerald-700 mt-1">${escapeAttr(t.answer)}</p>
+          </div>
+        `);
+      }
+      grid.innerHTML = items.join("");
+    }
+
+    function updateQr() {
+      const baseInput = document.getElementById("qr-base-url");
+      const box = document.getElementById("qr-canvas-box");
+      const preview = document.getElementById("qr-link-preview");
+      const rawBase = (baseInput?.value || `${window.location.origin}${window.location.pathname}`).trim();
+      const sep = rawBase.includes("?") ? "&" : "?";
+      const fullUrl = `${rawBase}${sep}role=student&room=${encodeURIComponent(roomCode)}`;
+      if (preview) preview.textContent = fullUrl;
+      if (!box) return;
+      box.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        try {
+          new QRCode(box, { text: fullUrl, width: 196, height: 196 });
+          return;
+        } catch (e) {}
+      }
+      const img = document.createElement("img");
+      img.alt = "QR kodas";
+      img.className = "w-48 h-48 object-contain";
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(fullUrl)}`;
+      box.appendChild(img);
+    }
+
+    function changeRoom(val) {
+      const clean = String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      roomCode = clean || "KALEDOS2026";
+      try { localStorage.setItem(ROOM_KEY, roomCode); } catch (e) {}
+      const roomLabel = document.getElementById("student-room-label");
+      const headerRoom = document.getElementById("header-room-code");
+      const roomInput = document.getElementById("room-code-input");
+      if (roomLabel) roomLabel.textContent = roomCode;
+      if (headerRoom) headerRoom.textContent = roomCode;
+      if (roomInput) roomInput.value = roomCode;
+      updateQr();
+      pollOnce();
+    }
+
+    function generateFreshRoom() {
+      const suffix = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) || "2026";
+      changeRoom(`KLASE-${suffix}`);
+    }
+
+    function clearTeams() {
+      liveTeams = {};
+      try { localStorage.removeItem(TEAMS_KEY); } catch (e) {}
+      renderTeamsTable();
+    }
+
+    function calcScore(answers) {
+      let answered = 0;
+      let score = 0;
+      for (let i = 0; i < characterCount; i++) {
+        const t = TASKS[i % TASKS.length];
+        const raw = String((answers && answers[i]) || "").trim();
+        if (raw !== "") answered++;
+        const normalized = raw.replace(",", ".").replace(/\s+/g, "");
+        if (normalized !== "" && t.match.includes(normalized)) {
+          score++;
+        }
+      }
+      return { answered, score };
+    }
+
+    function renderStudentAnswers() {
+      const list = document.getElementById("student-answers-list");
+      if (!list) return;
+      const rows = [];
+      for (let i = 0; i < characterCount; i++) {
+        const val = escapeAttr((studentState.answers && studentState.answers[i]) || "");
+        rows.push(`
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label for="ans-${i}" class="text-sm font-bold text-slate-800">${i + 1} uždavinys</label>
+            <input id="ans-${i}" type="text" inputmode="numeric" value="${val}" placeholder="Skaičius"
+              oninput="setStudentAnswer(${i}, this.value)"
+              class="w-28 px-3 py-2 rounded-lg border-2 border-slate-300 text-right font-extrabold text-slate-900" />
+          </div>
+        `);
+      }
+      list.innerHTML = rows.join("");
+    }
+
+    function setStudentAnswer(idx, value) {
+      if (!studentState.answers || typeof studentState.answers !== "object") {
+        studentState.answers = {};
+      }
+      studentState.answers[idx] = String(value || "").trim();
+      try { localStorage.setItem(STUDENT_KEY, JSON.stringify(studentState)); } catch (e) {}
+    }
+
+    function syncTeamToTeacher(showFeedback) {
+      if (!studentState.teamName) return;
+      const alias = studentState.alias || pickCharacterAlias(`${studentState.teamName}|${studentState.className}`);
+      studentState.alias = alias;
+      const stats = calcScore(studentState.answers || {});
+      const payload = {
+        room: roomCode,
+        teamId: `${studentState.teamName.toLowerCase()}|${(studentState.className || "").toLowerCase()}`,
+        alias: alias,
+        className: studentState.className || "",
+        answers: studentState.answers || {},
+        answered: stats.answered,
+        score: stats.score,
+        updatedAt: new Date().toLocaleTimeString("lt-LT", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      };
+
+      ingestTeam(payload);
+      try { bc?.postMessage({ type: "team_sync", payload }); } catch (e) {}
+
+      const statusEl = document.getElementById("student-sync-status");
+      fetch(`https://ntfy.sh/${getTopicName()}`, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      })
+        .then(() => {
+          if (statusEl && showFeedback) statusEl.textContent = `Išsiųsta (${payload.updatedAt}).`;
+        })
+        .catch(() => {
+          if (statusEl && showFeedback) statusEl.textContent = "Nepavyko išsiųsti per tinklą — bandykite dar kartą.";
+        });
+    }
+
+    function ingestTeam(payload) {
+      if (!payload || typeof payload !== "object") return;
+      const payloadRoom = String(payload.room || roomCode).toUpperCase();
+      if (payloadRoom !== String(roomCode).toUpperCase()) return;
+      const rawId = String(payload.teamId || `${payload.teamName || ""}|${payload.className || ""}`).trim().toLowerCase();
+      if (!rawId || rawId === "|") return;
+      const stats = calcScore(payload.answers || {});
+      const alias = String(payload.alias || pickCharacterAlias(rawId)).trim();
+      liveTeams[rawId] = {
+        alias: alias,
+        className: payload.className || "",
+        answered: stats.answered,
+        score: stats.score,
+        updatedAt: payload.updatedAt || ""
+      };
+      try { localStorage.setItem(TEAMS_KEY, JSON.stringify(liveTeams)); } catch (e) {}
+      renderTeamsTable();
+    }
+
+    function renderTeamsTable() {
+      const tbody = document.getElementById("teams-tbody");
+      const countEl = document.getElementById("live-team-count");
+      const rows = Object.values(liveTeams || {}).sort((a, b) => (b.score - a.score) || (b.answered - a.answered));
+      if (countEl) countEl.textContent = String(rows.length);
+      if (!tbody) return;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500 font-semibold">Laukiama prisijungusių komandų...</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((t, idx) => `
+        <tr>
+          <td class="p-3 text-center font-extrabold">${idx + 1}</td>
+          <td class="p-3 font-bold">${escapeAttr(t.alias || "Kalėdų veikėjas")}${t.className ? ` <span class="text-slate-500 font-semibold">(${escapeAttr(t.className)})</span>` : ""}</td>
+          <td class="p-3 text-center font-bold">${t.answered} / ${characterCount}</td>
+          <td class="p-3 text-center font-extrabold text-emerald-700">${t.score}</td>
+          <td class="p-3 text-slate-500">${escapeAttr(t.updatedAt)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function registerTeam() {
+      const nameInput = document.getElementById("team-name-input");
+      const classInput = document.getElementById("class-name-input");
+      const errEl = document.getElementById("student-login-error");
+      const teamName = (nameInput?.value || "").trim();
+      const className = (classInput?.value || "").trim();
+
+      if (!teamName) {
+        if (errEl) errEl.textContent = "Įrašykite komandos pavadinimą.";
+        return;
+      }
+      if (errEl) errEl.textContent = "";
+
+      const alias = pickCharacterAlias(`${teamName}|${className}`);
+
+      studentState = {
+        teamName,
+        className,
+        alias,
+        answers: studentState.answers || {}
+      };
+
+      try {
+        localStorage.setItem(STUDENT_KEY, JSON.stringify(studentState));
+      } catch (e) {}
+
+      const badge = document.getElementById("student-team-badge");
+      if (badge) {
+        badge.textContent = className ? `${alias} (${className})` : alias;
+      }
+
+      document.getElementById("student-login")?.classList.add("hidden");
+      document.getElementById("student-board")?.classList.remove("hidden");
+      renderStudentAnswers();
+      syncTeamToTeacher(false);
+    }
+
+    function resetStudentLogin() {
+      studentState = { teamName: "", className: "", alias: "", answers: {} };
+      try {
+        localStorage.removeItem(STUDENT_KEY);
+      } catch (e) {}
+      const nameInput = document.getElementById("team-name-input");
+      const classInput = document.getElementById("class-name-input");
+      if (nameInput) nameInput.value = "";
+      if (classInput) classInput.value = "";
+      document.getElementById("student-board")?.classList.add("hidden");
+      document.getElementById("student-login")?.classList.remove("hidden");
+      const statusEl = document.getElementById("student-sync-status");
+      if (statusEl) statusEl.textContent = "";
+    }
+
+    function init() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = (params.get("room") || "").trim().toUpperCase();
+        const savedRoom = localStorage.getItem(ROOM_KEY);
+        roomCode = urlRoom || savedRoom || "KALEDOS2026";
+        const roomLabel = document.getElementById("student-room-label");
+        const headerRoom = document.getElementById("header-room-code");
+        const roomInput = document.getElementById("room-code-input");
+        if (roomLabel) roomLabel.textContent = roomCode;
+        if (headerRoom) headerRoom.textContent = roomCode;
+        if (roomInput) roomInput.value = roomCode;
+
+        const savedCount = parseInt(localStorage.getItem(COUNT_KEY) || "15", 10);
+        if (!Number.isNaN(savedCount)) characterCount = Math.min(32, Math.max(1, savedCount));
+        const savedTeams = localStorage.getItem(TEAMS_KEY);
+        if (savedTeams) liveTeams = JSON.parse(savedTeams) || {};
+      } catch (e) {}
+
+      initSnowfall();
+
+      const savedAuthor = localStorage.getItem(AUTHOR_KEY) || "";
+      const authorInput = document.getElementById("author-input");
+      if (authorInput) authorInput.value = savedAuthor;
+      setAuthorLabel(savedAuthor);
+
+      const urlInput = document.getElementById("qr-base-url");
+      if (urlInput && !urlInput.value) {
+        urlInput.value = `${window.location.origin}${window.location.pathname}`;
+      }
+
+      document.getElementById("student-join-btn")?.addEventListener("click", registerTeam);
+
+      if (bc) {
+        bc.onmessage = (ev) => {
+          if (ev?.data?.type === "team_sync") ingestTeam(ev.data.payload);
+        };
+      }
+
+      if (isStudentRole()) {
+        document.getElementById("teacher-app")?.classList.add("hidden");
+        document.getElementById("student-app")?.classList.remove("hidden");
+        try {
+          const savedStudent = JSON.parse(localStorage.getItem(STUDENT_KEY) || "null");
+          if (savedStudent && savedStudent.teamName) {
+            studentState = savedStudent;
+            const badge = document.getElementById("student-team-badge");
+            const displayAlias = studentState.alias || pickCharacterAlias(`${studentState.teamName}|${studentState.className}`);
+            if (badge) {
+              badge.textContent = studentState.className ? `${displayAlias} (${studentState.className})` : displayAlias;
+            }
+            document.getElementById("student-login")?.classList.add("hidden");
+            document.getElementById("student-board")?.classList.remove("hidden");
+            renderStudentAnswers();
+          }
+        } catch (e) {}
+      } else {
+        setCharacterCount(characterCount);
+        updateQr();
+        renderTeamsTable();
+        pollOnce();
+        setInterval(pollOnce, 5000);
+      }
+    }
+
+    function initSnowfall() {
+      const layer = document.getElementById("snow-layer");
+      if (!layer) return;
+      const flakes = ["❄", "❅", "❆", "•"];
+      let html = "";
+      for (let i = 0; i < 24; i++) {
+        const left = (i * 4.2) % 100;
+        const duration = 9 + (i % 7) * 2;
+        const delay = -(i * 0.7);
+        const size = 12 + (i % 4) * 5;
+        html += `<span class="snowflake" style="left:${left}%;font-size:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;">${flakes[i % flakes.length]}</span>`;
+      }
+      layer.innerHTML = html;
+    }
+
+    function pollOnce() {
+      const topic = getTopicName();
+      fetch(`https://ntfy.sh/${topic}/json?poll=1&since=30m`)
+        .then(r => r.text())
+        .then(txt => {
+          txt.trim().split("\n").forEach(line => {
+            if (!line) return;
+            try {
+              const msg = JSON.parse(line);
+              if (msg.event === "message" && msg.message) ingestTeam(JSON.parse(msg.message));
+            } catch (e) {}
+          });
+        })
+        .catch(() => {});
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
