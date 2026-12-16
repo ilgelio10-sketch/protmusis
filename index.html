@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalėdinis matematikos protmūšis — iki 32 veikėjų</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { font-family: "Plus Jakarta Sans", sans-serif; }
+    .display-font { font-family: "Fredoka", sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen">
+  <!-- MOKINIO REŽIMAS (TELEFONAS) -->
+  <div id="student-app" class="hidden min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900 via-emerald-950 to-slate-950">
+    <div id="student-login" class="w-full max-w-md bg-white text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Kambarys: <span id="student-room-label">KALEDOS2026</span></p>
+        <h1 class="display-font text-2xl font-bold">Prisijungti prie protmūšio</h1>
+        <p class="text-sm text-slate-600">Užduotis žiūrėkite lentoje. Čia tik įveskite atsakymus.</p>
+      </div>
+      <div class="space-y-3">
+        <input id="team-name-input" type="text" placeholder="Komandos pavadinimas" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 font-bold" />
+        <input id="class-name-input" type="text" placeholder="Klasė (pvz., 10b)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 font-semibold" />
+        <button id="student-join-btn" type="button" onclick="registerTeam()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
+          Prisijungti
+        </button>
+        <p id="student-login-error" class="text-center text-xs font-bold text-rose-600 min-h-[1rem]"></p>
+      </div>
+    </div>
+
+    <div id="student-board" class="hidden w-full max-w-xl bg-white text-slate-900 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+        <div>
+          <p class="text-xs font-extrabold uppercase text-emerald-700" id="student-team-badge">Komanda</p>
+          <p class="text-sm font-bold text-slate-700">Žiūrėkite į lentą — telefone uždavinių nėra</p>
+        </div>
+        <button onclick="resetStudentLogin()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          Atsijungti
+        </button>
+      </div>
+
+      <div id="student-answers-list" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
+
+      <button type="button" onclick="syncTeamToTeacher(true)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow transition">
+        Išsiųsti atsakymus mokytojui
+      </button>
+      <p id="student-sync-status" class="text-center text-xs font-bold text-emerald-700"></p>
+      <button type="button" onclick="location.reload(true)" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+        Atnaujinti puslapį
+      </button>
+    </div>
+  </div>
+
+  <!-- MOKYTOJO REŽIMAS (LENTA) -->
+  <div id="teacher-app" class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-white/10 px-4 py-3">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="display-font text-xl font-bold text-amber-400">Kalėdinis protmūšis</span>
+          <span id="header-author-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-200 text-xs font-bold"></span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">
+            Kambarys: <span id="header-room-code">KALEDOS2026</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="showTeacherTab('intro')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">Pradžia &amp; QR</button>
+          <button onclick="showTeacherTab('task')" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-extrabold">Uždaviniai</button>
+          <button onclick="showTeacherTab('leaderboard')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold">
+            Rezultatai (<span id="live-team-count">0</span>)
+          </button>
+          <button onclick="showTeacherTab('answers')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">
+            Atsakymai
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <!-- PRADŽIA & QR -->
+      <section id="tab-intro" class="bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl grid lg:grid-cols-2 gap-6 items-center">
+        <div class="space-y-4">
+          <h1 class="display-font text-3xl sm:text-4xl font-bold text-slate-900"><span id="intro-count">15</span> kalėdinių veikėjų protmūšis</h1>
+          <p class="text-slate-600 font-medium">Mokiniai nuskaito QR kodą, įrašo komandą ir atsakymus siunčia į lentą. Uždavinių sąlygos telefone nerodomos.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label for="character-count-select" class="text-xs font-extrabold uppercase text-slate-500">Veikėjų skaičius:</label>
+            <select id="character-count-select" onchange="setCharacterCount(this.value)" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-extrabold bg-white">
+              <option value="15" selected>15 veikėjų</option>
+              <option value="20">20 veikėjų</option>
+              <option value="24">24 veikėjai</option>
+              <option value="32">32 veikėjai</option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label for="author-input" class="block text-xs font-extrabold uppercase text-slate-500">Kieno / koks ardas (autorius arba klasė)</label>
+            <input id="author-input" type="text" placeholder="Pvz., Mokytojos Vardenės / 10–11 kl." oninput="setAuthorLabel(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-extrabold uppercase text-slate-500">Nuoroda mokiniams (be tarpų)</label>
+            <input id="qr-base-url" type="text" oninput="updateQr()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold" />
+            <p class="text-xs text-slate-500">Failas: <span class="font-mono">index.html</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="showTeacherTab('task')" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold">
+              Pradėti nuo 1. veikėjo →
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-6 border-2 border-slate-200 space-y-3">
+          <div id="qr-canvas-box" class="w-56 h-56 rounded-xl bg-white p-3 shadow flex items-center justify-center"></div>
+          <p id="qr-link-preview" class="text-xs font-mono text-slate-600 break-all text-center"></p>
+        </div>
+      </section>
+
+      <!-- UŽDAVINIAI -->
+      <section id="tab-task" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="prevTask()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> Ankstesnis
+          </button>
+          <span id="task-counter" class="display-font text-xl font-bold text-amber-300">1 / 15</span>
+          <button onclick="nextTask()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold flex items-center gap-2">
+            Kitas <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <div class="bg-white text-slate-900 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="task-character" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-sm"></span>
+            <span id="task-time" class="font-extrabold text-slate-700"><i class="fa-solid fa-stopwatch text-rose-600"></i> 2:30 min.</span>
+          </div>
+          <h2 id="task-title" class="display-font text-3xl sm:text-4xl font-bold text-slate-900"></h2>
+          <p id="task-body" class="text-xl sm:text-2xl font-semibold text-slate-800 leading-relaxed"></p>
+        </div>
+      </section>
+
+      <!-- REZULTATAI -->
+      <section id="tab-leaderboard" class="hidden bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="display-font text-3xl font-bold">Komandų rezultatai realiu laiku</h2>
+          <div class="flex items-center gap-2">
+            <input id="room-code-input" type="text" value="KALEDOS2026" onchange="changeRoom(this.value)" class="px-3 py-2 rounded-xl border-2 border-slate-300 font-extrabold text-sm w-36" />
+            <button onclick="pollOnce()" class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-sm">Atnaujinti dabar</button>
+            <button onclick="generateFreshRoom()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-sm">Naujas kambarys</button>
+            <button onclick="clearTeams()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-sm">Išvalyti</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border-2 border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-sm">
+                <th class="p-3 text-center w-14">#</th>
+                <th class="p-3">Komanda</th>
+                <th class="p-3 text-center">Atsakyta</th>
+                <th class="p-3 text-center">Taškai</th>
+                <th class="p-3">Atnaujinta</th>
+              </tr>
+            </thead>
+            <tbody id="teams-tbody" class="divide-y divide-slate-200 text-sm">
+              <tr><td colspan="5" class="p-6 text-center text-slate-500 font-semibold">Laukiama prisijungusių komandų...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ATSAKYMAI -->
+      <section id="tab-answers" class="hidden bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+        <h2 class="display-font text-3xl font-bold">Teisingi atsakymai (1–<span id="answers-max-label">15</span>)</h2>
+        <div id="answers-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const CHARACTERS = [
+      "Sunuveris", "Grinčas", "Nykštukas Pilypas", "Elnias Rudolfas", "Senis Besmegenis",
+      "Snieguolė", "Kalėdų Senelis", "Elfė Meduolė", "Elnias Kometas", "Elnias Žaibas",
+      "Nykštukas Šaltukas", "Bernelis Kūčiukas", "Sniego Karalienė", "Girų Sargybinis", "Šventinis Katinas",
+      "Elnias Šoklys", "Elnias Kupidonas", "Elnias Vėjas", "Elnias Blizgis", "Elfė Eglė",
+      "Elfė Žvaigždutė", "Nykštukas Smaližius", "Nykštukas Matininkas", "Nykštukas Žibintas", "Pūgos Dvasia",
+      "Ledinis Drakonas", "Imbierinis Riteris", "Varpo Skambintojas", "Kūčių Angelas", "Žiemos Pasakininkas",
+      "Šiaurės Vėjas", "Dovanų Archyvaras"
+    ];
+
+    const TASKS = [
+      { num: 1, time: "2:30 min.", title: "TikTok algoritmas", body: "1-ąją minutę įrašą peržiūrėjo 3 žmonės, o kas minutę peržiūros trigubėjo. Po kelių minučių suma pasiekė 1092? Įrašyk tik skaičių.", answer: "6", match: ["6"] },
+      { num: 2, time: "2:30 min.", title: "Grinčo dieta", body: "Per naktį suvalgė 100 vienetų: agurkų (5 kcal) ir sausainių (45 kcal), iš viso 2100 kcal. Kiek agurkų suvalgė? Įrašyk tik skaičių.", answer: "60", match: ["60"] },
+      { num: 3, time: "2:00 min.", title: "Juodasis penktadienis", body: "Kaina buvo pakelta 25%, o paskui pritaikyta 20% nuolaida. Kiek procentų pasikeitė pradinė kaina? Įrašyk tik skaičių.", answer: "0", match: ["0"] },
+      { num: 4, time: "2:30 min.", title: "Kūčių silkė", body: "Po 3 gabalėlius – lieka 2. Po 4 – trūksta 3. Kiek žmonių sėdi prie stalo? Įrašyk tik skaičių.", answer: "5", match: ["5"] },
+      { num: 5, time: "2:30 min.", title: "Rudolfo diržas", body: "Pilvo spindulys R = 75/π cm. Kiek cm reikia pailginti 120 cm diržą? Įrašyk tik skaičių.", answer: "30", match: ["30"] },
+      { num: 6, time: "2:30 min.", title: "Tirpstantis Besmegenis", body: "Pradinė masė 80 kg, kas valandą mažėja 10%. Kiek kg (suapvalinus iki sveiko skaičiaus) liks po 3 valandų? Įrašyk tik skaičių.", answer: "58", match: ["58"] },
+      { num: 7, time: "2:00 min.", title: "Dovanų pakavimas", body: "5 nykštukai per 5 min. supakuoja 5 dovanas. Kiek nykštukų per 50 min. supakuos 50 dovanų? Įrašyk tik skaičių.", answer: "5", match: ["5"] },
+      { num: 8, time: "2:30 min.", title: "Wi-Fi kodas", body: "Triženklio skaičiaus skaitmenų suma 18. Pirmasis 2× didesnis už paskutinį, vidurinysis – jų suma. Koks kodas? Įrašyk tik skaičių.", answer: "693", match: ["693"] },
+      { num: 9, time: "2:00 min.", title: "Eglutės nupuošimas", body: "Katinas nupuošia per 6 val., šuo – per 3 val. Per kiek valandų kartu? Įrašyk tik skaičių.", answer: "2", match: ["2"] },
+      { num: 10, time: "2:30 min.", title: "Vidutinis greitis", body: "Pusę kelio skrido 100 km/h, kitą pusę – 150 km/h. Koks vidutinis greitis? Įrašyk tik skaičių.", answer: "120", match: ["120"] },
+      { num: 11, time: "2:30 min.", title: "Grožio miegas", body: "E(x) = -2x² + 32x - 98. Kiek valandų miegoti maksimaliai energijai? Įrašyk tik skaičių.", answer: "8", match: ["8"] },
+      { num: 12, time: "2:30 min.", title: "Kaminų aukščiai", body: "Pirmasis 1,2 m, kiekvienas kitas +0,15 m. Kelintasis kaminas bus 3 m? Įrašyk tik skaičių.", answer: "13", match: ["13"] },
+      { num: 13, time: "2:30 min.", title: "Secret Santa", body: "Kiekvienas padovanojo po 1 dovaną kiekvienam kitam, iš viso 132. Kiek nykštukų? Įrašyk tik skaičių.", answer: "12", match: ["12"] },
+      { num: 14, time: "3:00 min.", title: "Eliksyro rūgštingumas", body: "6 l (20%) + 4 l (5%). Koks rūgštingumas? Įrašyk tik skaičių.", answer: "14", match: ["14"] },
+      { num: 15, time: "2:00 min.", title: "Sekėjų lenktynės", body: "Kometas: 4000 (+150/d.), Žaibas: 1000 (+300/d.). Po kiek dienų pavys? Įrašyk tik skaičių.", answer: "20", match: ["20"] }
+    ];
+
+    const COUNT_KEY = "kaledu_protmusis_count_v2";
+    const ROOM_KEY = "kaledu_protmusis_room_v2";
+    const TEAMS_KEY = "kaledu_protmusis_teams_v2";
+    const STUDENT_KEY = "kaledu_protmusis_student_v2";
+    const AUTHOR_KEY = "kaledu_protmusis_author_v2";
+
+    let characterCount = 15;
+    let currentTaskIdx = 0;
+    let roomCode = "KALEDOS2026";
+    let liveTeams = {};
+    let studentState = { teamName: "", className: "", answers: {} };
+    const bc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("kaledu_protmusis_bc_v2") : null;
+
+    function escapeAttr(val) {
+      return String(val || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getActiveCharacters() {
+      const list = [];
+      for (let i = 0; i < characterCount; i++) {
+        list.push(CHARACTERS[i % CHARACTERS.length]);
+      }
+      return list;
+    }
+
+    function setCharacterCount(val) {
+      const parsed = parseInt(val, 10);
+      characterCount = Math.min(32, Math.max(1, Number.isNaN(parsed) ? 15 : parsed));
+      try { localStorage.setItem(COUNT_KEY, String(characterCount)); } catch (e) {}
+      if (currentTaskIdx >= characterCount) currentTaskIdx = 0;
+      const introEl = document.getElementById("intro-count");
+      const maxEl = document.getElementById("answers-max-label");
+      const selEl = document.getElementById("character-count-select");
+      if (introEl) introEl.textContent = String(characterCount);
+      if (maxEl) maxEl.textContent = String(characterCount);
+      if (selEl) selEl.value = String(characterCount);
+      renderTask();
+      renderAnswersGrid();
+      if (isStudentRole() && studentState.teamName) {
+        renderStudentAnswers();
+      }
+    }
+
+    function setAuthorLabel(val) {
+      const clean = (val || "").trim();
+      try { localStorage.setItem(AUTHOR_KEY, clean); } catch (e) {}
+      const badge = document.getElementById("header-author-badge");
+      if (!badge) return;
+      badge.textContent = clean;
+      badge.classList.toggle("hidden", !clean);
+    }
+
+    function isStudentRole() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("role") === "student";
+    }
+
+    function getTopicName() {
+      const cleanRoom = String(roomCode || "KALEDOS2026")
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]/g, "") || "KALEDOS2026";
+      return `kaledu_protmusis_${cleanRoom}`;
+    }
+
+    function showTeacherTab(tab) {
+      if (isStudentRole()) return;
+      const tabs = ["intro", "task", "leaderboard", "answers"];
+      tabs.forEach((name) => {
+        const el = document.getElementById(`tab-${name}`);
+        if (el) el.classList.toggle("hidden", name !== tab);
+      });
+      if (tab === "task") renderTask();
+      if (tab === "answers") renderAnswersGrid();
+      if (tab === "leaderboard") renderTeamsTable();
+    }
+
+    function renderTask() {
+      const chars = getActiveCharacters();
+      const idx = Math.min(Math.max(0, currentTaskIdx), characterCount - 1);
+      currentTaskIdx = idx;
+      const task = TASKS[idx % TASKS.length];
+      const counterEl = document.getElementById("task-counter");
+      const charEl = document.getElementById("task-character");
+      const timeEl = document.getElementById("task-time");
+      const titleEl = document.getElementById("task-title");
+      const bodyEl = document.getElementById("task-body");
+
+      if (counterEl) counterEl.textContent = `${idx + 1} / ${characterCount}`;
+      if (charEl) charEl.textContent = `${idx + 1}. ${chars[idx]}`;
+      if (timeEl) timeEl.innerHTML = `<i class="fa-solid fa-stopwatch text-rose-600"></i> ${escapeAttr(task.time)}`;
+      if (titleEl) titleEl.textContent = task.title;
+      if (bodyEl) bodyEl.textContent = task.body;
+    }
+
+    function prevTask() {
+      currentTaskIdx = (currentTaskIdx - 1 + characterCount) % characterCount;
+      renderTask();
+    }
+
+    function nextTask() {
+      currentTaskIdx = (currentTaskIdx + 1) % characterCount;
+      renderTask();
+    }
+
+    function renderAnswersGrid() {
+      const grid = document.getElementById("answers-grid");
+      const maxLabel = document.getElementById("answers-max-label");
+      if (maxLabel) maxLabel.textContent = String(characterCount);
+      if (!grid) return;
+      const chars = getActiveCharacters();
+      const items = [];
+      for (let i = 0; i < characterCount; i++) {
+        const t = TASKS[i % TASKS.length];
+        items.push(`
+          <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50">
+            <p class="text-xs font-extrabold text-rose-700">${i + 1}. ${escapeAttr(chars[i])}</p>
+            <p class="text-sm font-bold text-slate-900">${escapeAttr(t.title)}</p>
+            <p class="text-lg font-extrabold text-emerald-700 mt-1">${escapeAttr(t.answer)}</p>
+          </div>
+        `);
+      }
+      grid.innerHTML = items.join("");
+    }
+
+    function updateQr() {
+      const baseInput = document.getElementById("qr-base-url");
+      const box = document.getElementById("qr-canvas-box");
+      const preview = document.getElementById("qr-link-preview");
+      const rawBase = (baseInput?.value || `${window.location.origin}${window.location.pathname}`).trim();
+      const sep = rawBase.includes("?") ? "&" : "?";
+      const fullUrl = `${rawBase}${sep}role=student&room=${encodeURIComponent(roomCode)}`;
+      if (preview) preview.textContent = fullUrl;
+      if (!box || typeof QRCode === "undefined") return;
+      box.innerHTML = "";
+      try {
+        new QRCode(box, { text: fullUrl, width: 196, height: 196 });
+      } catch (e) {
+        box.textContent = fullUrl;
+      }
+    }
+
+    function changeRoom(val) {
+      const clean = String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      roomCode = clean || "KALEDOS2026";
+      try { localStorage.setItem(ROOM_KEY, roomCode); } catch (e) {}
+      const roomLabel = document.getElementById("student-room-label");
+      const headerRoom = document.getElementById("header-room-code");
+      const roomInput = document.getElementById("room-code-input");
+      if (roomLabel) roomLabel.textContent = roomCode;
+      if (headerRoom) headerRoom.textContent = roomCode;
+      if (roomInput) roomInput.value = roomCode;
+      updateQr();
+      pollOnce();
+    }
+
+    function generateFreshRoom() {
+      const suffix = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) || "2026";
+      changeRoom(`KLASE-${suffix}`);
+    }
+
+    function clearTeams() {
+      liveTeams = {};
+      try { localStorage.removeItem(TEAMS_KEY); } catch (e) {}
+      renderTeamsTable();
+    }
+
+    function calcScore(answers) {
+      let answered = 0;
+      let score = 0;
+      for (let i = 0; i < characterCount; i++) {
+        const t = TASKS[i % TASKS.length];
+        const raw = String((answers && answers[i]) || "").trim();
+        if (raw !== "") answered++;
+        const normalized = raw.replace(",", ".").replace(/\s+/g, "");
+        if (normalized !== "" && t.match.includes(normalized)) {
+          score++;
+        }
+      }
+      return { answered, score };
+    }
+
+    function renderStudentAnswers() {
+      const list = document.getElementById("student-answers-list");
+      if (!list) return;
+      const chars = getActiveCharacters();
+      const rows = [];
+      for (let i = 0; i < characterCount; i++) {
+        const val = escapeAttr((studentState.answers && studentState.answers[i]) || "");
+        rows.push(`
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label for="ans-${i}" class="text-sm font-bold text-slate-800">${i + 1}. ${escapeAttr(chars[i])}</label>
+            <input id="ans-${i}" type="text" inputmode="numeric" value="${val}" placeholder="Skaičius"
+              oninput="setStudentAnswer(${i}, this.value)"
+              class="w-28 px-3 py-2 rounded-lg border-2 border-slate-300 text-right font-extrabold text-slate-900" />
+          </div>
+        `);
+      }
+      list.innerHTML = rows.join("");
+    }
+
+    function setStudentAnswer(idx, value) {
+      if (!studentState.answers || typeof studentState.answers !== "object") {
+        studentState.answers = {};
+      }
+      studentState.answers[idx] = String(value || "").trim();
+      try { localStorage.setItem(STUDENT_KEY, JSON.stringify(studentState)); } catch (e) {}
+    }
+
+    function syncTeamToTeacher(showFeedback) {
+      if (!studentState.teamName) return;
+      const stats = calcScore(studentState.answers || {});
+      const payload = {
+        room: roomCode,
+        teamName: studentState.teamName,
+        className: studentState.className || "",
+        answers: studentState.answers || {},
+        answered: stats.answered,
+        score: stats.score,
+        updatedAt: new Date().toLocaleTimeString("lt-LT", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      };
+
+      ingestTeam(payload);
+      try { bc?.postMessage({ type: "team_sync", payload }); } catch (e) {}
+
+      const statusEl = document.getElementById("student-sync-status");
+      fetch(`https://ntfy.sh/${getTopicName()}`, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      })
+        .then(() => {
+          if (statusEl && showFeedback) statusEl.textContent = `Išsiųsta (${payload.updatedAt}).`;
+        })
+        .catch(() => {
+          if (statusEl && showFeedback) statusEl.textContent = "Nepavyko išsiųsti per tinklą — bandykite dar kartą.";
+        });
+    }
+
+    function ingestTeam(payload) {
+      if (!payload || typeof payload !== "object") return;
+      const payloadRoom = String(payload.room || roomCode).toUpperCase();
+      if (payloadRoom !== String(roomCode).toUpperCase()) return;
+      const key = `${String(payload.teamName || "").trim().toLowerCase()}|${String(payload.className || "").trim().toLowerCase()}`;
+      if (!key || key === "|") return;
+      const stats = calcScore(payload.answers || {});
+      liveTeams[key] = {
+        teamName: payload.teamName,
+        className: payload.className || "",
+        answered: stats.answered,
+        score: stats.score,
+        updatedAt: payload.updatedAt || ""
+      };
+      try { localStorage.setItem(TEAMS_KEY, JSON.stringify(liveTeams)); } catch (e) {}
+      renderTeamsTable();
+    }
+
+    function renderTeamsTable() {
+      const tbody = document.getElementById("teams-tbody");
+      const countEl = document.getElementById("live-team-count");
+      const rows = Object.values(liveTeams || {}).sort((a, b) => (b.score - a.score) || (b.answered - a.answered));
+      if (countEl) countEl.textContent = String(rows.length);
+      if (!tbody) return;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500 font-semibold">Laukiama prisijungusių komandų...</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((t, idx) => `
+        <tr>
+          <td class="p-3 text-center font-extrabold">${idx + 1}</td>
+          <td class="p-3 font-bold">${escapeAttr(t.teamName)}${t.className ? ` <span class="text-slate-500 font-semibold">(${escapeAttr(t.className)})</span>` : ""}</td>
+          <td class="p-3 text-center font-bold">${t.answered} / ${characterCount}</td>
+          <td class="p-3 text-center font-extrabold text-emerald-700">${t.score}</td>
+          <td class="p-3 text-slate-500">${escapeAttr(t.updatedAt)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function registerTeam() {
+      const nameInput = document.getElementById("team-name-input");
+      const classInput = document.getElementById("class-name-input");
+      const errEl = document.getElementById("student-login-error");
+      const teamName = (nameInput?.value || "").trim();
+      const className = (classInput?.value || "").trim();
+
+      if (!teamName) {
+        if (errEl) errEl.textContent = "Įrašykite komandos pavadinimą.";
+        return;
+      }
+      if (errEl) errEl.textContent = "";
+
+      studentState = {
+        teamName,
+        className,
+        answers: studentState.answers || {}
+      };
+
+      try {
+        localStorage.setItem(STUDENT_KEY, JSON.stringify(studentState));
+      } catch (e) {}
+
+      const badge = document.getElementById("student-team-badge");
+      if (badge) {
+        badge.textContent = className ? `${teamName} (${className})` : teamName;
+      }
+
+      document.getElementById("student-login")?.classList.add("hidden");
+      document.getElementById("student-board")?.classList.remove("hidden");
+      renderStudentAnswers();
+      syncTeamToTeacher(false);
+    }
+
+    function resetStudentLogin() {
+      studentState = { teamName: "", className: "", answers: {} };
+      try {
+        localStorage.removeItem(STUDENT_KEY);
+      } catch (e) {}
+      const nameInput = document.getElementById("team-name-input");
+      const classInput = document.getElementById("class-name-input");
+      if (nameInput) nameInput.value = "";
+      if (classInput) classInput.value = "";
+      document.getElementById("student-board")?.classList.add("hidden");
+      document.getElementById("student-login")?.classList.remove("hidden");
+      const statusEl = document.getElementById("student-sync-status");
+      if (statusEl) statusEl.textContent = "";
+    }
+
+    function init() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = (params.get("room") || "").trim().toUpperCase();
+        const savedRoom = localStorage.getItem(ROOM_KEY);
+        roomCode = urlRoom || savedRoom || "KALEDOS2026";
+        const roomLabel = document.getElementById("student-room-label");
+        const headerRoom = document.getElementById("header-room-code");
+        const roomInput = document.getElementById("room-code-input");
+        if (roomLabel) roomLabel.textContent = roomCode;
+        if (headerRoom) headerRoom.textContent = roomCode;
+        if (roomInput) roomInput.value = roomCode;
+
+        const savedCount = parseInt(localStorage.getItem(COUNT_KEY) || "15", 10);
+        if (!Number.isNaN(savedCount)) characterCount = Math.min(32, Math.max(1, savedCount));
+        const savedTeams = localStorage.getItem(TEAMS_KEY);
+        if (savedTeams) liveTeams = JSON.parse(savedTeams) || {};
+        const savedAuthor = localStorage.getItem(AUTHOR_KEY) || "";
+        const authorInput = document.getElementById("author-input");
+        if (authorInput) authorInput.value = savedAuthor;
+        setAuthorLabel(savedAuthor);
+
+        const savedStudent = localStorage.getItem(STUDENT_KEY);
+        if (savedStudent) {
+          const parsedStudent = JSON.parse(savedStudent);
+          if (parsedStudent && typeof parsedStudent === "object") {
+            studentState = {
+              teamName: parsedStudent.teamName || "",
+              className: parsedStudent.className || "",
+              answers: parsedStudent.answers || {}
+            };
+          }
+        }
+      } catch (e) {}
+
+      const defaultBase = `${window.location.origin}${window.location.pathname}`;
+      const qrInput = document.getElementById("qr-base-url");
+      if (qrInput) qrInput.value = defaultBase;
+
+      const joinBtn = document.getElementById("student-join-btn");
+      if (joinBtn) {
+        joinBtn.onclick = (e) => {
+          e.preventDefault();
+          registerTeam();
+        };
+      }
+
+      if (bc) {
+        bc.onmessage = (ev) => {
+          if (ev?.data?.type === "team_sync") ingestTeam(ev.data.payload);
+        };
+      }
+
+      const studentApp = document.getElementById("student-app");
+      const teacherApp = document.getElementById("teacher-app");
+      if (isStudentRole()) {
+        teacherApp?.classList.add("hidden");
+        studentApp?.classList.remove("hidden");
+        if (studentState.teamName) {
+          const badge = document.getElementById("student-team-badge");
+          if (badge) badge.textContent = studentState.className ? `${studentState.teamName} (${studentState.className})` : studentState.teamName;
+          document.getElementById("student-login")?.classList.add("hidden");
+          document.getElementById("student-board")?.classList.remove("hidden");
+          renderStudentAnswers();
+        }
+      } else {
+        studentApp?.classList.add("hidden");
+        teacherApp?.classList.remove("hidden");
+        setCharacterCount(characterCount);
+        updateQr();
+        renderTeamsTable();
+        showTeacherTab("intro");
+      }
+
+      pollOnce();
+      setInterval(pollOnce, 5000);
+    }
+
+    function pollOnce() {
+      const topic = getTopicName();
+      fetch(`https://ntfy.sh/${topic}/json?poll=1&since=30m`)
+        .then(r => r.text())
+        .then(txt => {
+          txt.trim().split("\n").forEach(line => {
+            if (!line) return;
+            try {
+              const msg = JSON.parse(line);
+              if (msg.event === "message" && msg.message) ingestTeam(JSON.parse(msg.message));
+            } catch (e) {}
+          });
+        })
+        .catch(() => {});
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
